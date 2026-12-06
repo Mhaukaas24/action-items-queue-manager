@@ -1,0 +1,37 @@
+digraph Lifecycle {
+  rankdir=TB;
+  graph [fontname="Helvetica", fontsize=14, bgcolor="white", pad=0.25, nodesep=0.4, ranksep=0.45, splines=true];
+  node [fontname="Helvetica", fontsize=13, shape=box, style="rounded,filled", fillcolor="#eef2f7", color="#4a6079", penwidth=1.2, margin="0.14,0.08"];
+  edge [fontname="Helvetica", fontsize=11.5, color="#3a4a5a", arrowsize=0.8];
+
+  up   [label="Upload export\n(Associate)", fillcolor="#dbe7f5"];
+  bad  [label="File rejected\nnothing registered", fillcolor="#f3e3e3", color="#a04a4a"];
+  exc  [label="Intake exceptions\n(blank value, repeated ID)", fillcolor="#f3e3e3", color="#a04a4a"];
+  reg  [label="Registered\nstatus New"];
+  rule [label="One department matches\nRule-Matched", fillcolor="#e2f2e6", color="#3f7a4f"];
+  una  [label="Unassigned list\nno match or overlap", fillcolor="#fdf1d6", color="#a07a1c"];
+  cand [label="Candidate suggestion\n(checked, labeled)", fillcolor="#fdf1d6", color="#a07a1c", style="rounded,filled,dashed"];
+  wl   [label="Department worklist\nTime-Sensitive first,\noldest first", fillcolor="#e2f2e6", color="#3f7a4f"];
+  prog [label="In Progress\n(Associate)"];
+  dr   [label="Draft created\nunsent"];
+  blk  [label="Draft blocked\nno or several Advisers\nnotice raised", fillcolor="#f3e3e3", color="#a04a4a"];
+  sent [label="Associate sends from\nown email client,\nrecords as sent", fillcolor="#e2f2e6", color="#3f7a4f"];
+  ack  [label="Acknowledged\n(Done)", fillcolor="#e2f2e6", color="#3f7a4f"];
+
+  up -> bad [label="missing column"];
+  up -> reg;
+  reg -> exc [label="bad row", style=dashed];
+  reg -> rule;
+  reg -> una;
+  una -> cand [label="no list match", style=dashed, color="#a07a1c"];
+  cand -> wl [label="confirm or claim"];
+  una -> wl [label="claim or Admin assigns"];
+  rule -> wl;
+  wl -> prog;
+  wl -> wl [label="reassign\nwhile New", dir=forward];
+  prog -> dr;
+  dr -> blk [style=dashed];
+  blk -> dr [label="retry", style=dashed];
+  dr -> sent;
+  sent -> ack;
+}

@@ -14,6 +14,7 @@ Material AI assistance on this project, with what was reviewed and what changed.
 | 2026-12-06 | 5c Interface revisions | Claude | Return the views to tabs that keep the selected tab, select a row by clicking any cell, and replace Mark seen with a dismiss button on notices. | 136 tests pass. Stand-in run passes. Not seen in a browser. Author review pending. |
 | 2026-12-06 | 6 AI service and checker | Claude | Write the offline matcher, the optional Claude provider, the C6 checker, workspace and gateway actions for suggestions and wording, screens, and 29 tests. | 165 tests pass. The offline matcher reproduces the hand-written expected suggestions. The Claude provider is tested only against a stand-in client and has not been run against the live service. Author review pending. |
 | 2026-12-06 | 7 Validation evidence | Claude | Write scenario tests S1 to S8, the 2,000-row timing test, and a script that writes the validation evidence record. | 174 tests pass. The evidence was generated on Claude's Linux workspace, so the timing needs a rerun on the author's machine. The Associate rating of drafts and the timed S1 run were not done. Author review pending. |
+| 2026-12-06 | 8 Report | Claude | Draft the updated Solution Design Report from the earlier report, the decision log, and the validation evidence, and rebuild the diagrams. | 14-page PDF built and checked page by page for layout. The author must read the text against the prototype and put it in their own words before submitting. |
 
 ## Rejected or revised output
 

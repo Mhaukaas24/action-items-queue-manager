@@ -5,7 +5,7 @@ digraph Architecture {
   edge [fontname="Helvetica", fontsize=12.5, color="#3a4a5a", arrowsize=0.8];
 
   E1  [label="E1  Clearing House\nqueue export file", fillcolor="#dbe7f5"];
-  E4  [label="E4  Department rule owners\n(maintain Title lists and rules)", fillcolor="#dbe7f5"];
+  E4  [label="E4  Department Associates and Admin\n(edit Title lists in the workbench)", fillcolor="#dbe7f5"];
   E2  [label="E2  Adviser Directory\n(read only)", fillcolor="#dbe7f5"];
   E3  [label="E3  Associate's own email client\n(only path to an Adviser)", fillcolor="#dbe7f5"];
 
@@ -21,7 +21,7 @@ digraph Architecture {
     C11 [label="C11  Audit Log\n(records every change in C1 to C9)", shape=cylinder, fillcolor="#e8eef7"];
     subgraph cluster_ai {
       label="AI-assisted processing"; style="rounded,dashed"; color="#a07a1c"; fontcolor="#7a5a10";
-      C5 [label="C5  GenAI Service\ncandidate mapping, alert wording", fillcolor="#fdf1d6", color="#a07a1c"];
+      C5 [label="C5  GenAI Service\ncandidate mapping, alert wording\n(offline matcher by default)", fillcolor="#fdf1d6", color="#a07a1c"];
       C6 [label="C6  Checker\nvalidates every GenAI output", fillcolor="#fdf1d6", color="#a07a1c"];
     }
   }
@@ -34,7 +34,7 @@ digraph Architecture {
 
   E1 -> C1 [label="I1 export file\nCP1 schema check"];
   C1 -> C2 [label="I2 items\nCP2 reconcile"];
-  E4 -> C3 [label="new version\nCP8 owner approval"];
+  E4 -> C3 [label="new version, applied at once\nCP8 change report and log"];
   C3 -> C4 [label="I3 rules"];
   C2 -> C4 [label="items"];
   C4 -> C2 [label="classification\nrule IDs", constraint=false];

@@ -10,3 +10,8 @@ __pycache__/
 data/runtime/
 *.log
 data/generated/
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.tex
+!docs/report/header-includes.tex
+!docs/report/before-body.tex
