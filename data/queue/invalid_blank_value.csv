@@ -1,0 +1,6 @@
+Action Item Title,Action item number,Date,Account number,Status,Firm name,Rep code,Contents
+Managed Account Contribution/Advisory Notification,147899489,12/01/2026,85851213,New,Bob's Investors,BOB1,A contribution was posted to a managed account and an advisory notice was generated. Please review the contribution and confirm the notice.
+Day Trade activity,154858696,12/02/2026,31251545,New,Star Wealth,STAR,The account made four same-day round trips in equities. Please review the activity against the account's trading permissions.
+Tender Fund Notice,565123489,12/01/2026,,New,Obi-ONE Financial,OBI1,A tender offer was announced for a fund held in the account. Please confirm the client's election before the deadline.
+ACAT reject Liquidation,112145874,12/02/2026,45489642,New,Obi-ONE Financial,OBI2,An account transfer request was rejected and the position was queued for liquidation. Please contact the client about the rejected transfer.
+***Trade Activity Violation***,998552111,12/02/2026,45489636,New,Obi-ONE Financial,OBI1,A trade activity rule was breached on the account. Please review the trades and respond with a corrective plan.

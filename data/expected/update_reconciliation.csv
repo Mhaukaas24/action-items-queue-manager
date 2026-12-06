@@ -1,0 +1,7 @@
+Item ID,Expected Result
+330000001,New
+330000002,New
+330000002,"Intake exception: repeated Item ID, second row"
+220000015,Not in Latest Export
+220000008,Title Changed
+154858696,Status Differs

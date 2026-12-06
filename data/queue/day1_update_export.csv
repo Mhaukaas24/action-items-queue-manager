@@ -1,0 +1,33 @@
+Action Item Title,Action item number,Date,Account number,Status,Firm name,Rep code,Contents
+Managed Account Contribution/Advisory Notification,147899489,12/01/2026,85851213,New,Bob's Investors,BOB1,A contribution was posted to a managed account and an advisory notice was generated. Please review the contribution and confirm the notice.
+Day Trade activity,154858696,12/02/2026,31251545,In Progress,Star Wealth,STAR,The account made four same-day round trips in equities. Please review the activity against the account's trading permissions.
+Tender Fund Notice,565123489,12/01/2026,45489636,New,Obi-ONE Financial,OBI1,A tender offer was announced for a fund held in the account. Please confirm the client's election before the deadline.
+ACAT reject Liquidation,112145874,12/02/2026,45489642,New,Obi-ONE Financial,OBI2,An account transfer request was rejected and the position was queued for liquidation. Please contact the client about the rejected transfer.
+***Trade Activity Violation***,998552111,12/02/2026,45489636,New,Obi-ONE Financial,OBI1,A trade activity rule was breached on the account. Please review the trades and respond with a corrective plan.
+Technical Liquidation Violation,189456311,12/01/2026,59563525,New,Darth Advisors,DAAD,The account fell below a technical requirement and positions may be liquidated. Please review and respond today.
+Technical Liquidation Freeze,454877888,12/01/2026,12120077,New,Trading Tauntauns,TRTA,A technical freeze was placed on the account pending review. Please confirm the account's standing.
+Regulatory Liquidation Freeze,569414555,12/01/2026,58963232,New,Hobbit Holdings,HOHO,A regulatory freeze was placed on the account. No liquidation will occur until the freeze is cleared.
+Mutual Fund Order cancellation,111885460,12/01/2026,69666552,New,Invest In the Nu You,NUY1,A mutual fund order was cancelled before settlement. Please confirm whether the client wants to reorder.
+Alternative Trading Notice,89915550,12/01/2026,89563214,New,Copy of a Copy Advisors,COPY,A notice was issued about an alternative trading venue used for a recent order. Please review the order details.
+Uncovered Options,665655225,12/01/2026,23569696,New,Control your Finances,CONT,An options position is not fully covered. Please review the position and add coverage or close it.
+Address change,220000001,12/01/2026,71000001,New,Hoth Wealth Partners,HOTH,The mailing address on the account was changed. Please confirm the change with the client.
+Account restriction,220000002,12/02/2026,71000002,New,Endor Advisory Group,ENDR,A restriction was placed on the account and activity is limited. Please review the reason and respond.
+Documents received,220000003,12/01/2026,71000003,New,Naboo Capital,NABO,Supporting documents were received for the account. Please confirm they are complete.
+*Account restriction,220000004,12/02/2026,71000001,New,Hoth Wealth Partners,HOTH,A restriction was placed on the account and activity is limited. Please review the reason and respond.
+Wire notification,220000005,12/02/2026,71000004,New,Tatooine Trust,TATO,An incoming wire was posted to the account. Please confirm the source with the client.
+check notification,220000006,12/01/2026,71000005,New,Dagobah Holdings,DAGO,A check deposit was received and is on hold. Please confirm the expected funds date.
+  Misc   Debit  ,220000007,12/01/2026,71000004,New,Tatooine Trust,TATO,A miscellaneous debit was posted to the account. Please review the charge with the client.
+IRA limit exceeded,220000008,12/01/2026,71000005,New,Dagobah Holdings,DAGO,The annual contribution limit was reached for a retirement account. Please advise the client.
+**ACH rejected,220000009,12/02/2026,71000006,New,Bespin Financial,BESP,An ACH transfer was rejected by the receiving bank. Please contact the client to correct the bank details.
+ACAT accepted,220000010,12/01/2026,71000006,New,Bespin Financial,BESP,An account transfer was accepted and assets will move this week. Please inform the client.
+ACAT rejected,220000011,12/02/2026,71000007,New,Kamino Wealth,KAMI,An account transfer was rejected for a mismatch in account details. Please contact the client.
+Restricted Stock,220000012,12/01/2026,71000007,New,Kamino Wealth,KAMI,A restricted stock position was received and has a holding period. Please review the restriction.
+Advisory Notification,220000013,12/02/2026,71000008,New,Jakku Investments,JAKU,An advisory notice was generated for the account. Please review and acknowledge it.
+Wire Notification Update,220000014,12/02/2026,71000004,New,Tatooine Trust,TATO,An update was posted to an earlier wire notice. Please review the new details.
+***Margin Call Escalation***,220000016,12/02/2026,71000003,New,Naboo Capital,NABO,A margin call was escalated after no response. Please contact the client today.
+Uncovered Options,220000017,12/02/2026,31251545,New,Star Wealth,STAR,An options position is not fully covered. Please review the position and add coverage or close it.
+Tender Fund Notice,220000018,12/02/2026,99999999,New,Missing Directory Firm,ZZZZ,A tender offer was announced for a fund held in the account. Please confirm the client's election before the deadline.
+Mutual Fund Order cancellation,220000019,12/02/2026,77777777,New,Duplicate Directory Firm,DUPE,A mutual fund order was cancelled before settlement. Please confirm whether the client wants to reorder.
+***Day Trade activity***,330000001,12/03/2026,31251545,New,Star Wealth,STAR,The account made four same-day round trips in equities. Please review the activity against the account's trading permissions.
+Free gifting,330000002,12/03/2026,71000007,New,Kamino Wealth,KAMI,A free gift of securities was requested between accounts. Please review the request.
+Stock transferred,330000002,12/03/2026,71000007,New,Kamino Wealth,KAMI,Shares were transferred out of the account. Please confirm the transfer with the client.

@@ -1,0 +1,32 @@
+Entry ID,Department,Title,Priority,Version
+TRD-001,Trading,Advisory Notification,,v1
+TRD-002,Trading,Managed Account Contribution,,v1
+TRD-003,Trading,Day Trade activity,High,v1
+TRD-004,Trading,Tender Fund Notice,,v1
+TRD-005,Trading,ACAT reject Liquidation,,v1
+TRD-006,Trading,Trade Activity Violation,High,v1
+TRD-007,Trading,Technical Liquidation Violation,High,v1
+TRD-008,Trading,Technical Liquidation Freeze,High,v1
+TRD-009,Trading,Regulatory Liquidation Freeze,High,v1
+TRD-010,Trading,Mutual Fund Order cancellation,,v1
+TRD-011,Trading,Alternative Trading Notice,,v1
+TRD-012,Trading,Uncovered Options,High,v1
+CSH-001,Cashiering,Misc Debit,,v1
+CSH-002,Cashiering,Periodic Update,,v1
+CSH-003,Cashiering,Wire notification,High,v1
+CSH-004,Cashiering,check notification,High,v1
+CSH-005,Cashiering,Trade Date Deficit,,v1
+CSH-006,Cashiering,Roth Conversion Notice,,v1
+CSH-007,Cashiering,IRA limit reached,,v1
+CSH-008,Cashiering,ACH rejected,High,v1
+ACC-001,Accounts,Advisory Notification,,v1
+ACC-002,Accounts,Address change,,v1
+ACC-003,Accounts,Documents received,,v1
+ACC-004,Accounts,AOM notice,,v1
+ACC-005,Accounts,Account restriction,High,v1
+ACC-006,Accounts,Mailing not on file,,v1
+TRF-001,Transfers,ACAT accepted,,v1
+TRF-002,Transfers,ACAT rejected,High,v1
+TRF-003,Transfers,Free gifting,,v1
+TRF-004,Transfers,Stock transferred,,v1
+TRF-005,Transfers,Restricted Stock,High,v1

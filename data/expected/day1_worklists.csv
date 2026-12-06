@@ -1,0 +1,26 @@
+Department,Position,Item ID,Time Sensitive
+Trading,1,189456311,Yes
+Trading,2,454877888,Yes
+Trading,3,569414555,Yes
+Trading,4,665655225,Yes
+Trading,5,154858696,Yes
+Trading,6,220000017,Yes
+Trading,7,998552111,Yes
+Trading,8,89915550,No
+Trading,9,111885460,No
+Trading,10,565123489,No
+Trading,11,112145874,No
+Trading,12,220000018,No
+Trading,13,220000019,No
+Cashiering,1,220000006,Yes
+Cashiering,2,220000005,Yes
+Cashiering,3,220000009,Yes
+Cashiering,4,220000007,No
+Cashiering,5,220000008,No
+Accounts,1,220000002,Yes
+Accounts,2,220000004,Yes
+Accounts,3,220000001,No
+Accounts,4,220000003,No
+Transfers,1,220000012,Yes
+Transfers,2,220000011,Yes
+Transfers,3,220000010,No
