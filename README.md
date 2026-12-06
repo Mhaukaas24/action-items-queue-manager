@@ -98,6 +98,10 @@ python -m pytest -q
 
 The tests compare the code with the hand-written expected results in `data/expected/`. They also check access rules, status changes, notices, Title list changes, the 2,000-row timing target, and that no source file can send a message. For the timing test, first run `python scripts/generate_synthetic_data.py --large 2000`. The test is skipped without that file.
 
+## Validation
+
+`python scripts/run_validation.py` runs scenarios S1 to S8, the no-sending search, the access matrix, the reconciliation counts, the comparison with the expected-result files, the AI fallback runs, and the 2,000-row timing. It writes [docs/validation-evidence.md](docs/validation-evidence.md). Two checks need a person and are listed there as not run: the Associate's rating of sample drafts, and a timed Associate run of S1 against the current method.
+
 ## Configuration
 
 | Setting | Default | Purpose |
@@ -129,7 +133,7 @@ All data in this repository is synthetic. It contains no real client, Account, o
 | 4 | Access control and workbench | Done |
 | 5 | Draft alerts and reassign | Done, pending review |
 | 6 | GenAI suggestions and checker | Done, pending review |
-| 7 | Validation evidence | Not started |
+| 7 | Validation evidence | Done, pending review |
 | 8 | Report and final documentation | Not started |
 | 9 | Publish | Not started |
 
