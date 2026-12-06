@@ -1,7 +1,7 @@
 """C8 Worklist and Notification Service: ordered worklists and Time-Sensitive notices."""
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Dict, Iterable, List
+from datetime import datetime, timedelta
+from typing import Dict, Iterable, List, Optional
 
 from .classifier import UNASSIGNED, Classification
 from .store import CaseStore, Item
@@ -78,5 +78,35 @@ def notices_for_new_items(new_ids: Iterable[int], store: CaseStore,
         item = store.get(item_id)
         department = "All" if c.placement == UNASSIGNED else c.placement
         notices.append(Notice(item_id, department, item.title,
-                              f"New Time-Sensitive item: {item.title} ({department})"))
+                              f"Item {item_id}: new Time-Sensitive item, {item.title} ({department})"))
     return notices
+
+
+@dataclass
+class UnassignedRow:
+    """One line of the restricted unassigned list. No Contents, Account Number, or Adviser."""
+    item_id: int
+    title: str
+    date_created: datetime
+    age_days: int
+    time_sensitive: bool
+    matching_departments: List[str]
+    suggested_department: str
+    overdue: bool
+
+
+def unassigned_rows(store: CaseStore, classifications: Dict[int, Classification], now: datetime,
+                    overdue_minutes: int = 60,
+                    suggestions: Optional[Dict[int, str]] = None) -> List[UnassignedRow]:
+    """Unassigned items, Time-Sensitive first then oldest first, with an overdue highlight."""
+    suggestions = suggestions or {}
+    rows = []
+    for item in store.all():
+        c = classifications.get(item.item_id)
+        if c is None or c.placement != UNASSIGNED:
+            continue
+        rows.append(UnassignedRow(
+            item.item_id, item.title, item.date_created, (now - item.date_created).days,
+            c.time_sensitive, list(c.matching_departments), suggestions.get(item.item_id, ""),
+            now - item.first_seen > timedelta(minutes=overdue_minutes)))
+    return sorted(rows, key=lambda r: (not r.time_sensitive, r.date_created, r.item_id))

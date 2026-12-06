@@ -1,5 +1,5 @@
 """C4 Rule Classification Engine: department, overlap, and Time-Sensitive results."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, List
 
 from .rules import RuleLibrary, normalize_title
@@ -64,3 +64,21 @@ def change_report(store: CaseStore, old: Dict[int, Classification],
         if (a.placement, a.state, a.time_sensitive) != (b.placement, b.state, b.time_sensitive):
             changes.append(Change(item_id, a, b))
     return changes
+
+
+def apply_assignments(store: CaseStore, classifications: Dict[int, Classification],
+                      rules: RuleLibrary) -> Dict[int, Classification]:
+    """Place claimed items in the claiming department and apply that department's rules."""
+    entries = {e.entry_id: e for e in rules.entries}
+    result = dict(classifications)
+    for item_id, a in store.assignments.items():
+        c = classifications.get(item_id)
+        if c is None:
+            continue
+        causes = ["asterisks"] if c.marker > 0 else []
+        causes += [i for i in c.matched_entry_ids
+                   if i in entries and entries[i].department == a.department
+                   and entries[i].priority == "High"]
+        result[item_id] = replace(c, placement=a.department, state=a.kind,
+                                  time_sensitive=bool(causes), ts_causes=causes)
+    return result

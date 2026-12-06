@@ -117,3 +117,19 @@ def test_two_thousand_rows_within_two_minutes(data_dir, store, audit, rules):
     classify_all(store, rules)
     assert report.reconciles() and store.count() == 2000
     assert time.perf_counter() - start < 120
+
+
+def test_export_without_contents_column_is_accepted(data_dir, store, audit):
+    report = register_export(data_dir / "queue" / "original_export_no_contents.csv", store, audit)
+    assert report.accepted and report.source_rows == 11 and len(report.new_ids) == 11
+    assert not report.exceptions and report.reconciles()
+    assert store.get(154858696).contents == ""
+    assert store.get(154858696).title == "Day Trade activity"
+
+
+def test_blank_contents_value_is_not_an_exception(data_dir, store, audit, tmp_path):
+    rows = (data_dir / "queue" / "day1_export.csv").read_text(encoding="utf-8").splitlines()
+    path = tmp_path / "blank_contents.csv"
+    path.write_text("\n".join(rows[:3]).rsplit(",", 1)[0] + ",\n", encoding="utf-8")
+    report = register_export(path, store, audit)
+    assert report.accepted and not report.exceptions

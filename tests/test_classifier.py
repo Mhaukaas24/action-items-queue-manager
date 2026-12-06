@@ -72,3 +72,14 @@ def test_change_report_skips_acknowledged_items(store, rules, classifications):
     store.get(220000015).case_status = "Acknowledged"
     new_rules = rules.with_added_title("Cashiering", "Quarterly Statement Hold", True, "Associate A")
     assert change_report(store, classifications, classify_all(store, new_rules)) == []
+
+
+def test_export_without_contents_classifies_like_the_full_export(data_dir, store, audit, rules):
+    from src.intake import register_export
+    register_export(data_dir / "queue" / "original_export_no_contents.csv", store, audit)
+    result = classify_all(store, rules)
+    expected = {int(r["Item ID"]): r for r in read_csv("expected/day1_classification.csv")}
+    assert len(result) == 11
+    for item_id, c in result.items():
+        assert c.placement == expected[item_id]["Placement"]
+        assert c.time_sensitive == (expected[item_id]["Time Sensitive"] == "Yes")

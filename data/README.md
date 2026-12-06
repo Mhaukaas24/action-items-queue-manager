@@ -8,6 +8,7 @@ Everything in this folder is invented. It contains no real client, Account, Advi
 | `directory/advisers.csv` | Read-only Adviser directory, keyed by Account Number. Each Account Number has one Rep Code. |
 | `queue/day1_export.csv` | First export of the day, 30 items covering every department and exception path. |
 | `queue/day1_update_export.csv` | Later export that adds, omits, retitles, and repeats items. |
+| `queue/original_export_no_contents.csv` | The supplied export as it comes, with no Contents column. It must be accepted. |
 | `queue/invalid_missing_column.csv` | Export missing the Account number column. It must be rejected whole. |
 | `queue/invalid_blank_value.csv` | Export with one blank Account number. That row must land on the intake exceptions list. |
 | `expected/day1_classification.csv` | Hand-written placement, state, and Time-Sensitive result for each item. |

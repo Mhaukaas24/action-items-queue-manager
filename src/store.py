@@ -21,6 +21,7 @@ class Item:
     case_status: str = "New"
     in_latest_export: bool = True
     flags: List[str] = field(default_factory=list)
+    alert_sent: bool = False  # set when an Associate records the Adviser alert as sent
 
 
 @dataclass
@@ -31,12 +32,22 @@ class IntakeException:
     raw: dict
 
 
+@dataclass
+class Assignment:
+    """A human decision that places an unassigned item in a department."""
+    department: str
+    kind: str  # "Claimed"
+    by: str
+    at: datetime
+
+
 class CaseStore:
     """In-memory case records and the intake exceptions list."""
 
     def __init__(self) -> None:
         self._items: Dict[int, Item] = {}
         self.exceptions: List[IntakeException] = []
+        self.assignments: Dict[int, Assignment] = {}
         self.last_export_at: Optional[datetime] = None
 
     def add(self, item: Item) -> None:

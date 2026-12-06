@@ -1,6 +1,6 @@
 """C3 Rule Library: versioned Title lists and Time-Sensitive rules."""
 import csv
-import re
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -94,6 +94,19 @@ class RuleLibrary:
         kept = [e for e in self.entries if e not in found]
         history = self.history + [self._record(version, "remove", department, title, author)]
         return RuleLibrary(kept, version, history)
+
+    @classmethod
+    def from_json(cls, path) -> "RuleLibrary":
+        """Load a library saved with to_json, keeping its version and history."""
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls([Entry(**e) for e in data["entries"]], data["version"], data["history"])
+
+    def to_json(self, path) -> None:
+        """Save entries, version, and history so a reload loses nothing."""
+        data = {"version": self.version, "history": self.history,
+                "entries": [e.__dict__ for e in self.entries]}
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def to_csv(self, path) -> None:
         """Write the Title lists in the same format that from_csv reads."""

@@ -55,31 +55,41 @@ Each week one Associate per department exports the Firm-wide queue to a spreadsh
 
 ## Setup
 
-Setup steps are completed in a later milestone. They will follow this pattern:
-
 ```powershell
 git clone https://github.com/Mhaukaas24/action-items-queue-manager.git
 cd action-items-queue-manager
-python -m venv .venv
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 ```
 
-## Run
+`setup.ps1` creates `.venv` and installs `requirements.txt`. To do the same by hand: `python -m venv .venv`, activate it, then `pip install -r requirements.txt`.
 
-To be completed once the workbench exists:
+## Run
 
 ```powershell
 python -m streamlit run app.py
 ```
 
-## Test
+Open the local address Streamlit prints (usually http://localhost:8501).
 
-To be completed once tests exist:
+**Demonstration path**
+
+1. Choose **Trading Associate** in the sidebar and load **First export of the day**. The worklist shows Time-Sensitive items first, oldest first. The Notices tab lists new Time-Sensitive items.
+2. Open the **Unassigned** tab. It shows Titles only. Claim an item as a different Associate to see it move and its details open to the claiming department alone.
+3. Switch on **Include Done items** and **Include items on the unassigned list** in the sidebar to widen the worklist.
+4. Load **Later export with changes** to see the Title Changed, Status Differs, and Not in Latest Export flags, and a new Time-Sensitive notice.
+5. In **Title lists**, add a Title and mark it Time-Sensitive. Items that now match move at once, and the change is listed.
+6. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
+
+Sample exports are synthetic and load from `data/queue/`. **Reset demo** clears the session and any saved Title list changes.
+
+## Test
 
 ```powershell
 python -m pytest -q
 ```
+
+The tests compare the code with the hand-written expected results in `data/expected/`. They also check access rules, status changes, notices, Title list changes, the 2,000-row timing target, and that no source file can send a message. For the timing test, first run `python scripts/generate_synthetic_data.py --large 2000`. The test is skipped without that file.
 
 ## Configuration
 
@@ -96,6 +106,7 @@ All data in this repository is synthetic. It contains no real client, Account, o
 
 - The prototype reads exported files and does not see the live queue.
 - Associates are simulated with a role selector instead of real sign-in.
+- Item data lives in memory for the session. Only Title list changes are saved, to `data/runtime/`, which is not committed.
 - Response-time targets and a few data assumptions still need confirmation. See [docs/design-decisions.md](docs/design-decisions.md).
 
 ## Project status
@@ -104,8 +115,8 @@ All data in this repository is synthetic. It contains no real client, Account, o
 |-----------|-------|-------|
 | 1 | Repository scaffold and decision log | Done |
 | 2 | Synthetic data and expected results | Done, pending review |
-| 3 | Intake, rules, classification, ordering | Done, pending review |
-| 4 | Access control and workbench | Not started |
+| 3 | Intake, rules, classification, ordering | Done |
+| 4 | Access control and workbench | Done, pending review |
 | 5 | Draft alerts | Not started |
 | 6 | GenAI suggestions and checker | Not started |
 | 7 | Validation evidence | Not started |

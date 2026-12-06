@@ -1,0 +1,12 @@
+Action Item Title,Action item number,Date,Account number,Status,Firm name,Rep code
+Managed Account Contribution/Advisory Notification,147899489,12/01/2026,85851213,New,Bob's Investors,BOB1
+Day Trade activity,154858696,12/02/2026,31251545,New,Star Wealth,STAR
+Tender Fund Notice,565123489,12/01/2026,45489636,New,Obi-ONE Financial,OBI1
+ACAT reject Liquidation,112145874,12/02/2026,45489642,New,Obi-ONE Financial,OBI2
+***Trade Activity Violation***,998552111,12/02/2026,45489636,New,Obi-ONE Financial,OBI1
+Technical Liquidation Violation,189456311,12/01/2026,59563525,New,Darth Advisors,DAAD
+Technical Liquidation Freeze,454877888,12/01/2026,12120077,New,Trading Tauntauns,TRTA
+Regulatory Liquidation Freeze,569414555,12/01/2026,58963232,New,Hobbit Holdings,HOHO
+Mutual Fund Order cancellation,111885460,12/01/2026,69666552,New,Invest In the Nu You,NUY1
+Alternative Trading Notice,89915550,12/01/2026,89563214,New,Copy of a Copy Advisors,COPY
+Uncovered Options,665655225,12/01/2026,23569696,New,Control your Finances,CONT

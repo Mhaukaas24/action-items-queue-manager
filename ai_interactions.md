@@ -8,8 +8,12 @@ Material AI assistance on this project, with what was reviewed and what changed.
 | 2026-12-06 | 1 Scaffold | Claude | Create the folder layout, contributor guide, ignore rules, and decision log. | Reviewed by the author, who accepted decisions D1 to D12 with changes to D1 and D9. |
 | 2026-12-06 | 2 Data | Claude | Write the setup script, the synthetic data generator, and the expected-result files. | Pending author review. Expected results were written by hand per row, not computed by the engine. |
 | 2026-12-06 | 3 Engine | Claude | Write tests from the requirements and expected-result files, then write the audit log, rule library, store, intake, classifier, and worklist modules. | Tests run against the code: 52 pass. One test was wrong, not the code: it expected a blank matching department for assigned items. Author review pending. |
+| 2026-12-06 | 4 Access and workbench | Claude | Write the access gateway, shared workspace, workbench screens, and 30 access tests. | 82 tests pass. A run of the app against a stand-in for Streamlit found one defect, which was fixed: the upload result was stored as a pair instead of a report. The screens have not been seen in a browser. Author review pending. |
 
 ## Rejected or revised output
 
 - The Copilot prompts in `docs/copilot-prompts/milestone-3.md` were prepared and not used, because the author asked Claude to write the code.
 - A test expected a blank matching-department list for assigned items. The test was corrected, since recording the single matching department is useful for source tracing.
+- The first workbench draft passed a pair to a function that expected a report. The stand-in run caught it before it reached the author.
+- The first workbench draft used a Streamlit argument that is deprecated in the installed version. It was removed.
+- Contents was first treated as a required column. The author's real export has none, so uploading it failed. Contents is now optional (decision D14).

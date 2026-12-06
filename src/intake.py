@@ -21,10 +21,11 @@ ALIASES = {
     "firm name": "firm_name", "rep code": "rep_code",
     "contents": "contents",
 }
-# Required values and the column name shown to the Associate.
+# Required values and the column name shown to the Associate. Contents is optional:
+# the Clearing House export may not carry it, and the item then shows it as not provided.
 REQUIRED = [("title", "Action Item Title"), ("item_id", "Action item number"),
             ("account_number", "Account number"), ("date_created", "Date"),
-            ("export_status", "Status"), ("contents", "Contents")]
+            ("export_status", "Status")]
 FLAGS = ("Title Changed", "Status Differs", "Not in Latest Export")
 
 
@@ -96,6 +97,7 @@ def register_export(source, store: CaseStore, audit: AuditLog,
     parsed, seen = [], set()
     for line, cells in rows:
         values = {k: (cells[i].strip() if i < len(cells) else "") for k, i in columns.items()}
+        values.setdefault("contents", "")
         raw = {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(header)}
         reason = None
         for key, shown in REQUIRED:
@@ -135,7 +137,7 @@ def register_export(source, store: CaseStore, audit: AuditLog,
     for line, v in parsed:
         item_id = v["item_id"]
         if not store.has(item_id):
-            store.add(Item(item_id, v["title"], v["account_number"], v["contents"],
+            store.add(Item(item_id, v["title"], v["account_number"], v.get("contents", ""),
                            v["date_created"], v["export_status"], v.get("firm_name", ""),
                            v.get("rep_code", ""), name, line, now, now))
             report.new_ids.append(item_id)

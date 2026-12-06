@@ -37,6 +37,10 @@ class AuditLog:
         """Return the events with the given action."""
         return [e for e in self.events if e.action == action]
 
+    def for_item(self, item_id: int) -> List[AuditEvent]:
+        """Return the events recorded for one item."""
+        return [e for e in self.events if e.item_id == item_id]
+
     def to_jsonl(self, path) -> None:
         """Write one JSON object per event."""
         with open(Path(path), "w", encoding="utf-8") as f:

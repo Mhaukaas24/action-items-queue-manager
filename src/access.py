@@ -1,0 +1,227 @@
+"""C9 Access Control Gateway: every view and every change passes through here.
+
+Sign-in is simulated (a role selector). The permission rules are real:
+department and field restrictions, Associate-only changes, and permitted
+status transitions. Every denial and every change is written to the audit log.
+"""
+from dataclasses import dataclass
+from datetime import datetime
+from typing import List, Optional, Tuple
+
+from .audit import AuditEvent
+from .classifier import UNASSIGNED
+from .intake import IntakeReport
+from .worklist import (Notice, UnassignedRow, WorkRow, build_worklist, review_needed,
+                       unassigned_rows)
+from .workspace import ChangeReportRecord, Workspace
+
+ASSOCIATE = "Associate"
+DEPARTMENTS = ["Trading", "Cashiering", "Accounts", "Transfers"]
+TRANSITIONS = {"New": "In Progress", "In Progress": "Acknowledged"}
+
+
+@dataclass(frozen=True)
+class User:
+    name: str
+    role: str
+    department: Optional[str] = None
+
+
+DEMO_USERS = [User(f"{d} Associate", ASSOCIATE, d) for d in DEPARTMENTS] + \
+             [User("Operations Staff (not an Associate)", "Staff")]
+
+
+class ActionRejected(Exception):
+    """An action that was refused. The reason is shown to the person and logged."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class AccessDenied(ActionRejected):
+    """The person is not allowed to do this."""
+
+
+class InvalidAction(ActionRejected):
+    """The person may act, but not in the item's current state."""
+
+
+@dataclass
+class ItemDetail:
+    """The restricted view of an item. Only the owning department's Associates can open it."""
+    item_id: int
+    title: str
+    contents: str
+    account_number: str
+    firm_name: str
+    rep_code: str
+    date_created: datetime
+    case_status: str
+    placement: str
+    state: str
+    time_sensitive: bool
+    ts_causes: List[str]
+    flags: List[str]
+    source_file: str
+    source_row: int
+    alert_sent: bool
+    history: List[AuditEvent]
+
+
+class Gateway:
+    """The only way the workbench reads or changes data."""
+
+    def __init__(self, workspace: Workspace) -> None:
+        self.ws = workspace
+
+    # -- checks ---------------------------------------------------------------
+    def _refuse(self, user: User, action: str, reason: str, item_id: Optional[int] = None,
+                kind=AccessDenied):
+        log_action = "denied" if kind is AccessDenied else "rejected"
+        self.ws.audit.record(user.name, log_action, item_id, reason=f"{action}: {reason}")
+        raise kind(reason)
+
+    def _associate(self, user: User, action: str) -> str:
+        if user.role != ASSOCIATE or user.department not in DEPARTMENTS:
+            self._refuse(user, action, "Only an Associate of the Introducing Broker-Dealer may do this.")
+        return user.department
+
+    def _item(self, user: User, item_id: int, action: str):
+        if not self.ws.store.has(item_id):
+            self._refuse(user, action, f"Item {item_id} does not exist.", item_id, InvalidAction)
+        return self.ws.store.get(item_id), self.ws.classifications()[item_id]
+
+    def _own_item(self, user: User, item_id: int, action: str):
+        dept = self._associate(user, action)
+        item, c = self._item(user, item_id, action)
+        if c.placement != dept:
+            where = "the unassigned list; claim it first" if c.placement == UNASSIGNED \
+                else "another department"
+            self._refuse(user, action, f"Item {item_id} is in {where}.", item_id)
+        return item, c
+
+    # -- views ------------------------------------------------------------------
+    def worklist(self, user: User, include_done: bool = False,
+                 include_unassigned: bool = False) -> List[WorkRow]:
+        """The user's department worklist, with the two optional widenings."""
+        dept = self._associate(user, "view worklist")
+        return build_worklist(self.ws.store, self.ws.classifications(), dept,
+                              include_done, include_unassigned)
+
+    def review_needed(self, user: User) -> List[WorkRow]:
+        """Unassigned items that match one of the user's department rules."""
+        dept = self._associate(user, "view review list")
+        return review_needed(self.ws.store, self.ws.classifications(), dept)
+
+    def unassigned_list(self, user: User, now: Optional[datetime] = None) -> List[UnassignedRow]:
+        """The restricted unassigned list. Any Associate may see it."""
+        self._associate(user, "view unassigned list")
+        return unassigned_rows(self.ws.store, self.ws.classifications(), now or datetime.now(),
+                               self.ws.overdue_minutes)
+
+    def open_item(self, user: User, item_id: int) -> ItemDetail:
+        """Open an item with its restricted fields. Owning department only."""
+        item, c = self._own_item(user, item_id, "open item")
+        return ItemDetail(item.item_id, item.title, item.contents, item.account_number,
+                          item.firm_name, item.rep_code, item.date_created, item.case_status,
+                          c.placement, c.state, c.time_sensitive, list(c.ts_causes),
+                          list(item.flags), item.source_file, item.source_row, item.alert_sent,
+                          self.ws.audit.for_item(item_id))
+
+    def freshness(self, user: User, now: Optional[datetime] = None) -> Tuple[Optional[datetime], bool]:
+        """Time of the last export and whether it is older than the limit."""
+        self._associate(user, "view export time")
+        return self.ws.freshness(now)
+
+    def notices(self, user: User) -> List[Notice]:
+        """Unseen notices for the user's department, including those for every department."""
+        dept = self._associate(user, "view notices")
+        return [r.notice for r in self.ws.notices
+                if r.notice.department in (dept, "All") and dept not in r.seen_by]
+
+    def mark_notice_seen(self, user: User, item_id: int) -> None:
+        """Clear one item's notice for the user's department."""
+        dept = self._associate(user, "mark notice seen")
+        records = [r for r in self.ws.notices if r.notice.item_id == item_id
+                   and r.notice.department in (dept, "All") and dept not in r.seen_by]
+        if not records:
+            self._refuse(user, "mark notice seen", f"No unseen notice for item {item_id}.",
+                         item_id, InvalidAction)
+        for r in records:
+            r.seen_by.add(dept)
+
+    def mark_notices_seen(self, user: User) -> None:
+        """Mark all of the user's department's notices as seen."""
+        dept = self._associate(user, "mark notices seen")
+        for r in self.ws.notices:
+            if r.notice.department in (dept, "All"):
+                r.seen_by.add(dept)
+
+    def activity(self, user: User, limit: int = 200) -> List[AuditEvent]:
+        """Recent events for the user's own actions and the items of the user's department."""
+        dept = self._associate(user, "view activity")
+        cls = self.ws.classifications()
+        mine = [e for e in self.ws.audit.events
+                if e.actor == user.name or (e.item_id in cls and cls[e.item_id].placement == dept)]
+        return mine[-limit:][::-1]
+
+    def change_reports(self, user: User) -> List[ChangeReportRecord]:
+        """Reports of what moved when a Title list changed."""
+        self._associate(user, "view change reports")
+        return list(self.ws.change_reports)
+
+    # -- changes ----------------------------------------------------------------
+    def upload_export(self, user: User, source, source_name: Optional[str] = None,
+                      now: Optional[datetime] = None) -> Tuple[IntakeReport, List[Notice]]:
+        """Register an exported queue file."""
+        self._associate(user, "upload export")
+        return self.ws.upload(source, source_name, now)
+
+    def claim(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Claim an unassigned item for the user's department."""
+        dept = self._associate(user, "claim item")
+        item, c = self._item(user, item_id, "claim item")
+        if c.placement != UNASSIGNED:
+            self._refuse(user, "claim item", f"Item {item_id} is not on the unassigned list.",
+                         item_id, InvalidAction)
+        now = now or datetime.now()
+        self.ws.claim(item_id, user.name, dept, now)
+        self.ws.audit.record(user.name, "claim", item_id, before=UNASSIGNED, after=dept,
+                             reason="claimed from the unassigned list", time=now)
+
+    def change_status(self, user: User, item_id: int, new_status: str,
+                      now: Optional[datetime] = None) -> None:
+        """Move an item one step: New to In Progress, then In Progress to Acknowledged."""
+        item, _ = self._own_item(user, item_id, "change status")
+        if TRANSITIONS.get(item.case_status) != new_status:
+            self._refuse(user, "change status",
+                         f"{item.case_status} cannot move to {new_status}.", item_id, InvalidAction)
+        if new_status == "Acknowledged" and not item.alert_sent:
+            self._refuse(user, "change status",
+                         "Record the Adviser alert as sent before marking the item Acknowledged.",
+                         item_id, InvalidAction)
+        before, item.case_status = item.case_status, new_status
+        self.ws.invalidate()
+        self.ws.audit.record(user.name, "status_change", item_id, before=before, after=new_status,
+                             time=now or datetime.now())
+
+    def add_title(self, user: User, title: str, time_sensitive: bool = False,
+                  now: Optional[datetime] = None) -> List:
+        """Add a Title to the user's department list, effective immediately."""
+        dept = self._associate(user, "add title")
+        try:
+            new = self.ws.rules.with_added_title(dept, title, time_sensitive, user.name)
+        except ValueError as exc:
+            self._refuse(user, "add title", str(exc), kind=InvalidAction)
+        return self.ws.set_rules(new, user.name, f"added {title!r} to {dept}"
+                                 + (" as Time-Sensitive" if time_sensitive else ""), now)
+
+    def remove_title(self, user: User, title: str, now: Optional[datetime] = None) -> List:
+        """Remove a Title from the user's department list, effective immediately."""
+        dept = self._associate(user, "remove title")
+        try:
+            new = self.ws.rules.with_removed_title(dept, title, user.name)
+        except KeyError as exc:
+            self._refuse(user, "remove title", str(exc.args[0]), kind=InvalidAction)
+        return self.ws.set_rules(new, user.name, f"removed {title!r} from {dept}", now)
