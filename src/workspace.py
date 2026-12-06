@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 from .audit import AuditLog
+from .directory import AdviserDirectory
+from .drafts import ACTOR as DRAFT_ACTOR, Draft, build_draft
 from .classifier import Change, Classification, apply_assignments, change_report, classify_all
 from .intake import IntakeReport, register_export
 from .rules import RuleLibrary
-from .store import Assignment, CaseStore
+from .store import Assignment, CaseStore, Item
 from .worklist import Notice, notices_for_new_items
 
 SYSTEM_CLASSIFIER = "C4 Rule Classification Engine"
@@ -38,8 +40,13 @@ class Workspace:
     """Items, rules, notices, and logs for one session."""
 
     def __init__(self, rules: RuleLibrary, rules_path: Optional[Path] = None,
-                 stale_minutes: int = 30, overdue_minutes: int = 60) -> None:
+                 stale_minutes: int = 30, overdue_minutes: int = 60,
+                 directory: Optional[AdviserDirectory] = None) -> None:
         self.rules = rules
+        self.directory = directory
+        self.drafts: Dict[int, Draft] = {}
+        self.draft_blocks: Dict[int, str] = {}
+        self._draft_counter = 0
         self.rules_path = Path(rules_path) if rules_path else None
         self.stale_minutes = stale_minutes
         self.overdue_minutes = overdue_minutes
@@ -102,3 +109,31 @@ class Workspace:
         if self.rules_path:
             new_rules.to_json(self.rules_path)
         return changes
+
+    def reassign(self, item_id: int, by: str, department: str, now: datetime) -> None:
+        """Move an item to another department. A Time-Sensitive item notifies that department."""
+        self.store.assignments[item_id] = Assignment(department, "Reassigned", by, now)
+        self.invalidate()
+        c = self.classifications()[item_id]
+        if c.time_sensitive:
+            title = self.store.get(item_id).title
+            self.notices.append(NoticeRecord(Notice(
+                item_id, department, title,
+                f"Item {item_id}: reassigned to {department}, Time Sensitive, {title}"), now))
+
+    def create_draft(self, item: Item, now: datetime) -> Optional[Draft]:
+        """Draft the Adviser alert for an item. A blocked draft raises a notice for the department."""
+        self._draft_counter += 1
+        draft, reason = build_draft(item, self.directory, self._draft_counter, now)
+        if draft is None:
+            self.draft_blocks[item.item_id] = reason
+            self.audit.record(DRAFT_ACTOR, "draft_blocked", item.item_id, reason=reason, time=now)
+            dept = self.classifications()[item.item_id].placement
+            self.notices.append(NoticeRecord(Notice(
+                item.item_id, dept, item.title, f"Item {item.item_id}: draft {reason[0].lower()}{reason[1:]}"), now))
+            return None
+        self.draft_blocks.pop(item.item_id, None)
+        self.drafts[item.item_id] = draft
+        self.audit.record(DRAFT_ACTOR, "draft_created", item.item_id, after=draft.state,
+                          reason=f"to {draft.adviser_email}", time=now)
+        return draft

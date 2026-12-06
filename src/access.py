@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import List, Optional, Tuple
 
 from .audit import AuditEvent
+from .drafts import ACTIVE_STATES, Draft
 from .classifier import UNASSIGNED
 from .intake import IntakeReport
 from .worklist import (Notice, UnassignedRow, WorkRow, build_worklist, review_needed,
@@ -45,6 +46,13 @@ class AccessDenied(ActionRejected):
 
 class InvalidAction(ActionRejected):
     """The person may act, but not in the item's current state."""
+
+
+@dataclass
+class DraftView:
+    """An item's Adviser alert draft, or the reason none could be made."""
+    draft: Optional[Draft]
+    blocked_reason: str = ""
 
 
 @dataclass
@@ -201,10 +209,13 @@ class Gateway:
             self._refuse(user, "change status",
                          "Record the Adviser alert as sent before marking the item Acknowledged.",
                          item_id, InvalidAction)
+        now = now or datetime.now()
         before, item.case_status = item.case_status, new_status
         self.ws.invalidate()
         self.ws.audit.record(user.name, "status_change", item_id, before=before, after=new_status,
-                             time=now or datetime.now())
+                             time=now)
+        if new_status == "In Progress":
+            self.ws.create_draft(item, now)
 
     def add_title(self, user: User, title: str, time_sensitive: bool = False,
                   now: Optional[datetime] = None) -> List:
@@ -225,3 +236,70 @@ class Gateway:
         except KeyError as exc:
             self._refuse(user, "remove title", str(exc.args[0]), kind=InvalidAction)
         return self.ws.set_rules(new, user.name, f"removed {title!r} from {dept}", now)
+
+    def reassign(self, user: User, item_id: int, department: str,
+                 now: Optional[datetime] = None) -> None:
+        """Move a New item from the user's department to another one, as a correction."""
+        dept = self._associate(user, "reassign item")
+        item, c = self._own_item(user, item_id, "reassign item")
+        if department not in DEPARTMENTS or department == dept:
+            self._refuse(user, "reassign item", f"Choose a department other than {dept}.",
+                         item_id, InvalidAction)
+        if item.case_status != "New":
+            self._refuse(user, "reassign item", "Only an item that is still New can be reassigned.",
+                         item_id, InvalidAction)
+        now = now or datetime.now()
+        self.ws.reassign(item_id, user.name, department, now)
+        self.ws.audit.record(user.name, "reassign", item_id, before=dept, after=department,
+                             reason=f"reassigned from {dept} to {department}", time=now)
+
+    # -- Adviser alert drafts (drafted only; this tool has no way to transmit them) ----
+    def get_draft(self, user: User, item_id: int) -> DraftView:
+        """The item's draft with its recipient, or why there is none. Owning department only."""
+        self._own_item(user, item_id, "view draft")
+        return DraftView(self.ws.drafts.get(item_id), self.ws.draft_blocks.get(item_id, ""))
+
+    def _active_draft(self, user: User, item_id: int, action: str) -> Draft:
+        self._own_item(user, item_id, action)
+        draft = self.ws.drafts.get(item_id)
+        if draft is None or draft.state not in ACTIVE_STATES:
+            self._refuse(user, action, "There is no open draft for this item.", item_id, InvalidAction)
+        return draft
+
+    def retry_draft(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Make a draft for an In Progress item that has none, or whose draft was discarded."""
+        item, _ = self._own_item(user, item_id, "create draft")
+        existing = self.ws.drafts.get(item_id)
+        if item.case_status != "In Progress":
+            self._refuse(user, "create draft", "Drafts are made for items that are In Progress.",
+                         item_id, InvalidAction)
+        if existing is not None and existing.state != "Discarded":
+            self._refuse(user, "create draft", "This item already has a draft.", item_id, InvalidAction)
+        self.ws.create_draft(item, now or datetime.now())
+
+    def edit_draft(self, user: User, item_id: int, subject: str, body: str,
+                   now: Optional[datetime] = None) -> None:
+        """Save the Associate's edits to an open draft."""
+        draft = self._active_draft(user, item_id, "edit draft")
+        draft.subject, draft.body = subject, body
+        draft.state, draft.last_editor = "Edited", user.name
+        self.ws.audit.record(user.name, "draft_edit", item_id, after=draft.state,
+                             time=now or datetime.now())
+
+    def discard_draft(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Discard an open draft. The Associate may make a new one afterwards."""
+        draft = self._active_draft(user, item_id, "discard draft")
+        before, draft.state, draft.last_editor = draft.state, "Discarded", user.name
+        self.ws.audit.record(user.name, "draft_discard", item_id, before=before, after=draft.state,
+                             time=now or datetime.now())
+
+    def record_sent(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Record that the Associate sent the alert from their own email client.
+
+        This does not transmit anything. It is the only step that lets the item be Acknowledged.
+        """
+        draft = self._active_draft(user, item_id, "record alert as sent")
+        before, draft.state, draft.last_editor = draft.state, "Recorded as Sent", user.name
+        self.ws.store.get(item_id).alert_sent = True
+        self.ws.audit.record(user.name, "record_sent", item_id, before=before, after=draft.state,
+                             reason=f"to {draft.adviser_email}", time=now or datetime.now())

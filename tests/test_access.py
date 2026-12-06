@@ -4,6 +4,7 @@ import datetime as dt
 import pytest
 
 from src.access import (ASSOCIATE, DEMO_USERS, AccessDenied, Gateway, InvalidAction, User)
+from src.directory import AdviserDirectory
 from src.rules import RuleLibrary
 from src.workspace import Workspace
 
@@ -17,7 +18,8 @@ RESTRICTED = ("contents", "account_number", "firm_name", "rep_code", "adviser", 
 
 @pytest.fixture
 def ws(data_dir):
-    return Workspace(RuleLibrary.from_csv(data_dir / "rules" / "title_lists_v1.csv"))
+    return Workspace(RuleLibrary.from_csv(data_dir / "rules" / "title_lists_v1.csv"),
+                     directory=AdviserDirectory.from_csv(data_dir / "directory" / "advisers.csv"))
 
 
 @pytest.fixture
@@ -301,4 +303,62 @@ def test_rules_are_saved_and_reloaded(data_dir, tmp_path):
 def test_item_history_shows_who_did_what(gw):
     gw.change_status(TRADING, 154858696, "In Progress", now=T0)
     actions = [e.action for e in gw.open_item(TRADING, 154858696).history]
-    assert actions == ["register", "status_change"]
+    assert actions == ["register", "status_change", "draft_created"]
+
+
+# ------------------------------------------------------------------ reassign
+def test_owner_reassigns_a_new_item_and_history_keeps_the_original(gw):
+    gw.reassign(TRADING, 111885460, "Accounts", now=T0)  # Mutual Fund Order cancellation
+    assert 111885460 not in {r.item_id for r in gw.worklist(TRADING)}
+    assert 111885460 in {r.item_id for r in gw.worklist(ACCOUNTS)}
+    d = gw.open_item(ACCOUNTS, 111885460)
+    assert d.placement == "Accounts" and d.state == "Reassigned"
+    event = [e for e in d.history if e.action == "reassign"][0]
+    assert (event.actor, event.before, event.after) == (TRADING.name, "Trading", "Accounts")
+    with pytest.raises(AccessDenied):
+        gw.open_item(TRADING, 111885460)
+
+
+def test_reassign_applies_the_receiving_departments_time_sensitive_rules(gw):
+    gw.reassign(TRADING, 154858696, "Accounts", now=T0)  # High only in the Trading list
+    row = [r for r in gw.worklist(ACCOUNTS) if r.item_id == 154858696][0]
+    assert not row.time_sensitive
+
+
+def test_time_sensitive_reassign_notifies_the_receiving_department(gw):
+    gw.mark_notices_seen(ACCOUNTS)
+    gw.reassign(TRADING, 998552111, "Accounts", now=T0)  # ***Trade Activity Violation***
+    notes = gw.notices(ACCOUNTS)
+    assert [n.item_id for n in notes] == [998552111]
+    assert "998552111" in notes[0].message and "Accounts" in notes[0].message
+
+
+def test_a_claimed_item_can_be_reassigned_and_back(gw):
+    gw.claim(ACCOUNTS, 147899489, now=T0)
+    gw.reassign(ACCOUNTS, 147899489, "Cashiering", now=T0)
+    gw.reassign(CASHIERING, 147899489, "Accounts", now=T0)
+    assert 147899489 in {r.item_id for r in gw.worklist(ACCOUNTS)}
+    assert [e.action for e in gw.ws.audit.for_item(147899489)].count("reassign") == 2
+
+
+def test_reassign_refusals(gw):
+    with pytest.raises(AccessDenied):
+        gw.reassign(CASHIERING, 154858696, "Accounts")        # not the owner
+    with pytest.raises(AccessDenied):
+        gw.reassign(TRADING, 147899489, "Accounts")           # unassigned: claim it instead
+    with pytest.raises(AccessDenied):
+        gw.reassign(OUTSIDER, 154858696, "Accounts")
+    with pytest.raises(InvalidAction):
+        gw.reassign(TRADING, 154858696, "Trading")            # same department
+    with pytest.raises(InvalidAction):
+        gw.reassign(TRADING, 154858696, "Legal")              # unknown department
+    gw.change_status(TRADING, 154858696, "In Progress")
+    with pytest.raises(InvalidAction):
+        gw.reassign(TRADING, 154858696, "Accounts")           # already being worked
+    assert 154858696 in {r.item_id for r in gw.worklist(TRADING)}
+
+
+def test_reassignment_survives_a_title_change(gw):
+    gw.reassign(TRADING, 111885460, "Accounts", now=T0)
+    gw.remove_title(TRADING, "Mutual Fund Order cancellation", now=T0)
+    assert 111885460 in {r.item_id for r in gw.worklist(ACCOUNTS)}

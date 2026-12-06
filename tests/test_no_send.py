@@ -17,3 +17,9 @@ def test_network_code_only_in_ai_service():
         if path.name == "ai_service.py":
             continue
         assert not re.search(NETWORK, path.read_text(encoding="utf-8")), path.name
+
+
+def test_no_function_that_transmits():
+    for path in SRC.glob("*.py"):
+        assert not re.search(r"def\s+(send|transmit|deliver|email|mail|post)\w*",
+                             path.read_text(encoding="utf-8")), path.name

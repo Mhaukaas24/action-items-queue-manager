@@ -10,7 +10,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.access import ASSOCIATE, DEMO_USERS, ActionRejected, Gateway
+from src.access import ASSOCIATE, DEMO_USERS, DEPARTMENTS, ActionRejected, Gateway
+from src.directory import AdviserDirectory
 from src.rules import RuleLibrary
 from src.workspace import Workspace
 
@@ -29,7 +30,8 @@ def new_workspace(reset: bool = False) -> Workspace:
         rules = RuleLibrary.from_json(RUNTIME_RULES)
     else:
         rules = RuleLibrary.from_csv(DATA / "rules" / "title_lists_v1.csv")
-    return Workspace(rules, rules_path=RUNTIME_RULES)
+    directory = AdviserDirectory.from_csv(DATA / "directory" / "advisers.csv")
+    return Workspace(rules, rules_path=RUNTIME_RULES, directory=directory)
 
 
 if "ws" not in st.session_state:
@@ -211,15 +213,54 @@ with tab_item:
             st.markdown("**Contents**")
             st.write(d.contents or "Not provided in the export.")
             b1, b2 = st.columns(2)
-            if d.case_status == "New" and b1.button("Mark In Progress"):
-                run(gw.change_status, user, d.item_id, "In Progress", success="Marked In Progress.",
-                    rerun=True)
+            if d.case_status == "New":
+                if b1.button("Mark In Progress"):
+                    run(gw.change_status, user, d.item_id, "In Progress",
+                        success="Marked In Progress. An Adviser alert draft was prepared.", rerun=True)
+                others = [x for x in DEPARTMENTS if x != user.department]
+                target = b2.selectbox("Reassign to", others, key=f"reassign_to_{d.item_id}")
+                if b2.button("Reassign item"):
+                    run(gw.reassign, user, d.item_id, target,
+                        success=f"Item {d.item_id} reassigned to {target}.", rerun=True)
             if d.case_status == "In Progress":
-                b2.button("Mark Acknowledged", disabled=not d.alert_sent,
-                          help="Available after the Adviser alert is recorded as sent.")
-                if not d.alert_sent:
-                    st.caption("Adviser alert drafts arrive in the next build step. "
-                               "Acknowledged is available only after an alert is recorded as sent.")
+                st.markdown("**Adviser alert draft**")
+                st.caption("This tool only drafts. Review the draft, send it yourself from your email "
+                           "client, then record it as sent.")
+                view = run(gw.get_draft, user, d.item_id)
+                if view and view.draft is None:
+                    if view.blocked_reason:
+                        st.error(view.blocked_reason)
+                    if st.button("Create draft"):
+                        run(gw.retry_draft, user, d.item_id, success="Draft created.", rerun=True)
+                elif view:
+                    dr = view.draft
+                    st.markdown(f"**To:** {dr.adviser_name} <{dr.adviser_email}>  \n"
+                                f"**Directory as of:** {dr.directory_as_of:%m/%d/%Y}  \n"
+                                f"**Draft status:** {dr.state}")
+                    if dr.state in ("Drafted", "Edited"):
+                        subject = st.text_input("Subject", dr.subject, key=f"subj_{dr.draft_id}")
+                        body = st.text_area("Message", dr.body, height=300, key=f"body_{dr.draft_id}")
+                        e1, e2, e3 = st.columns(3)
+                        if e1.button("Save edits"):
+                            run(gw.edit_draft, user, d.item_id, subject, body,
+                                success="Draft saved.", rerun=True)
+                        if e2.button("Discard draft"):
+                            run(gw.discard_draft, user, d.item_id, success="Draft discarded.", rerun=True)
+                        if e3.button("Record as sent"):
+                            run(gw.record_sent, user, d.item_id,
+                                success="Recorded as sent. You can now mark the item Acknowledged.",
+                                rerun=True)
+                    elif dr.state == "Discarded":
+                        st.info("This draft was discarded.")
+                        if st.button("Create new draft"):
+                            run(gw.retry_draft, user, d.item_id, success="New draft created.", rerun=True)
+                    else:
+                        st.write(dr.subject)
+                        st.text(dr.body)
+                if st.button("Mark Acknowledged", disabled=not d.alert_sent,
+                             help="Available after the Adviser alert is recorded as sent."):
+                    run(gw.change_status, user, d.item_id, "Acknowledged",
+                        success="Marked Acknowledged (Done).", rerun=True)
             st.markdown("**History**")
             st.dataframe(table(d.history, hide=("event_id",)), hide_index=True)
     else:

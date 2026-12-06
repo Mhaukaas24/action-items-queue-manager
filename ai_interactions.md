@@ -9,6 +9,7 @@ Material AI assistance on this project, with what was reviewed and what changed.
 | 2026-12-06 | 2 Data | Claude | Write the setup script, the synthetic data generator, and the expected-result files. | Pending author review. Expected results were written by hand per row, not computed by the engine. |
 | 2026-12-06 | 3 Engine | Claude | Write tests from the requirements and expected-result files, then write the audit log, rule library, store, intake, classifier, and worklist modules. | Tests run against the code: 52 pass. One test was wrong, not the code: it expected a blank matching department for assigned items. Author review pending. |
 | 2026-12-06 | 4 Access and workbench | Claude | Write the access gateway, shared workspace, workbench screens, and 30 access tests. | 82 tests pass. A run of the app against a stand-in for Streamlit found one defect, which was fixed: the upload result was stored as a pair instead of a report. The screens have not been seen in a browser. Author review pending. |
+| 2026-12-06 | 5 Drafts and reassign | Claude | Write the Adviser directory, draft service, draft actions, reassign action, workbench panels, and 36 tests. | 118 tests pass. Three failures were mistakes in the new tests (a wrong item count, a wrong denial count, and a history list missing the draft event), not in the code. Author review pending. |
 
 ## Rejected or revised output
 
@@ -17,3 +18,4 @@ Material AI assistance on this project, with what was reviewed and what changed.
 - The first workbench draft passed a pair to a function that expected a report. The stand-in run caught it before it reached the author.
 - The first workbench draft used a Streamlit argument that is deprecated in the installed version. It was removed.
 - Contents was first treated as a required column. The author's real export has none, so uploading it failed. Contents is now optional (decision D14).
+- Three new tests expected the wrong numbers. The expected values were rechecked against the data and corrected, and the code was left as written.

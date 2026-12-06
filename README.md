@@ -45,6 +45,7 @@ Each week one Associate per department exports the Firm-wide queue to a spreadsh
 | C8 Worklist and Notification Service | Orders worklists and raises Time-Sensitive notices. | `src/worklist.py` |
 | C9 Access Control Gateway | Applies department and field rules to every request. | `src/access.py` |
 | C10 Associate Workbench | Streamlit screens for Associates. | `app.py` |
+| Shared state | Items, rules, notices, and drafts for a session. | `src/workspace.py` |
 | C11 Audit Log | Records every change and denial. | `src/audit.py` |
 
 ## Prerequisites
@@ -79,7 +80,10 @@ Open the local address Streamlit prints (usually http://localhost:8501).
 3. Switch on **Include Done items** and **Include items on the unassigned list** in the sidebar to widen the worklist.
 4. Load **Later export with changes** to see the Title Changed, Status Differs, and Not in Latest Export flags, and a new Time-Sensitive notice.
 5. In **Title lists**, add a Title and mark it Time-Sensitive. Items that now match move at once, and the change is listed.
-6. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
+6. In the **Item** tab, open a Trading item and choose **Mark In Progress**. A draft Adviser alert appears with the Adviser's name and address. Edit it, discard it, or record it as sent. Recording does not send anything: you send it yourself from your email client. Then **Mark Acknowledged** becomes available.
+7. Mark a Trading item for an account that is not in the directory (account 99999999, Item ID 220000018) In Progress to see a blocked draft and the notice that names the problem.
+8. Open any New item and use **Reassign item** to move it to another department.
+9. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
 
 Sample exports are synthetic and load from `data/queue/`. **Reset demo** clears the session and any saved Title list changes.
 
@@ -116,8 +120,8 @@ All data in this repository is synthetic. It contains no real client, Account, o
 | 1 | Repository scaffold and decision log | Done |
 | 2 | Synthetic data and expected results | Done, pending review |
 | 3 | Intake, rules, classification, ordering | Done |
-| 4 | Access control and workbench | Done, pending review |
-| 5 | Draft alerts | Not started |
+| 4 | Access control and workbench | Done |
+| 5 | Draft alerts and reassign | Done, pending review |
 | 6 | GenAI suggestions and checker | Not started |
 | 7 | Validation evidence | Not started |
 | 8 | Report and final documentation | Not started |
