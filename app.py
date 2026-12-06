@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from src.ai_service import make_provider
 from src.access import ASSOCIATE, DEMO_USERS, DEPARTMENTS, ActionRejected, Gateway
 from src.directory import AdviserDirectory
 from src.rules import RuleLibrary
@@ -32,7 +33,9 @@ def new_workspace(reset: bool = False) -> Workspace:
     else:
         rules = RuleLibrary.from_csv(DATA / "rules" / "title_lists_v1.csv")
     directory = AdviserDirectory.from_csv(DATA / "directory" / "advisers.csv")
-    return Workspace(rules, rules_path=RUNTIME_RULES, directory=directory)
+    provider, status = make_provider()
+    return Workspace(rules, rules_path=RUNTIME_RULES, directory=directory, provider=provider,
+                     ai_status=status)
 
 
 if "ws" not in st.session_state:
@@ -143,6 +146,7 @@ st.sidebar.title("Action Items Queue Manager")
 names = [u.name for u in DEMO_USERS]
 user = DEMO_USERS[names.index(st.sidebar.selectbox("Signed in as (simulated)", names))]
 st.sidebar.caption("Synthetic data only. This tool drafts alerts and never sends them.")
+st.sidebar.caption(ws.ai_status)
 is_associate = user.role == ASSOCIATE
 scope = "All departments" if user.admin else user.department
 
@@ -260,6 +264,19 @@ with tabs[VIEWS.index(view)]:
                 elif right.button(f"Claim for {user.department}"):
                     run(gw.claim, user, row.item_id,
                         success=f"Item {row.item_id} claimed for {user.department}.", rerun=True)
+                tip = gw.suggestion(user, row.item_id)
+                if tip:
+                    st.info(f"Candidate: {tip.department}. {tip.reason} "
+                            f"Source: {tip.provider}, confidence {tip.confidence:.0%}. "
+                            "A suggestion is not a decision.")
+                    c1, c2, _ = st.columns([1, 1, 3])
+                    if user.admin or user.department == tip.department:
+                        if c1.button("Confirm suggestion", help=f"Assigns the item to {tip.department}."):
+                            run(gw.confirm_suggestion, user, row.item_id,
+                                success=f"Item {row.item_id} assigned to {tip.department}.", rerun=True)
+                    if c2.button("Dismiss suggestion"):
+                        run(gw.dismiss_suggestion, user, row.item_id,
+                            success=f"Suggestion for item {row.item_id} dismissed.", rerun=True)
         else:
             st.write("The unassigned list is empty.")
 
@@ -313,6 +330,11 @@ with tabs[VIEWS.index(view)]:
                                     f"**Directory as of:** {dr.directory_as_of:%m/%d/%Y}  \n"
                                     f"**Draft status:** {dr.state}")
                         if dr.state in ("Drafted", "Edited"):
+                            if dr.ai_wording and dr.ai_wording not in dr.body:
+                                st.info(f"Suggested wording (AI, checked, optional): {dr.ai_wording}")
+                                if st.button("Use this wording"):
+                                    run(gw.use_wording, user, d.item_id,
+                                        success="Wording added to the draft.", rerun=True)
                             subject = st.text_input("Subject", dr.subject, key=f"subj_{dr.draft_id}")
                             body = st.text_area("Message", dr.body, height=300, key=f"body_{dr.draft_id}")
                             e1, e2, e3 = st.columns(3)

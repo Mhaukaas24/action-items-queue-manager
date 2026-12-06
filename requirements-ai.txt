@@ -1,0 +1,2 @@
+# Optional: only for AIQM_AI_PROVIDER=claude. Also set ANTHROPIC_API_KEY in the environment.
+anthropic>=0.40

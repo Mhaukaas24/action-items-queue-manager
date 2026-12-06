@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional, Tuple
 
+from .ai_service import CANDIDATE, CONFIRMED, REJECTED, Suggestion
 from .audit import AuditEvent
+from .checker import facts_intact
 from .drafts import ACTIVE_STATES, Draft
 from .classifier import UNASSIGNED
 from .intake import IntakeReport
@@ -129,8 +131,53 @@ class Gateway:
     def unassigned_list(self, user: User, now: Optional[datetime] = None) -> List[UnassignedRow]:
         """The restricted unassigned list. Any Associate may see it."""
         self._associate(user, "view unassigned list")
-        return unassigned_rows(self.ws.store, self.ws.classifications(), now or datetime.now(),
-                               self.ws.overdue_minutes)
+        now = now or datetime.now()
+        self.ws.refresh_suggestions(now)
+        labels = {i: f"{s.department} (Candidate)" for i, s in self.ws.suggestions.items()
+                  if s.status == CANDIDATE}
+        return unassigned_rows(self.ws.store, self.ws.classifications(), now,
+                               self.ws.overdue_minutes, labels)
+
+    # -- Candidate suggestions: only an Associate can confirm or dismiss one -------------
+    def suggestion(self, user: User, item_id: int) -> Optional[Suggestion]:
+        """The open Candidate suggestion for an unassigned item. Contains no restricted field."""
+        self._associate(user, "view suggestion")
+        s = self.ws.suggestions.get(item_id)
+        c = self.ws.classifications().get(item_id)
+        if s is None or s.status != CANDIDATE or c is None or c.placement != UNASSIGNED:
+            return None
+        return s
+
+    def confirm_suggestion(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Accept a Candidate. An Associate of the suggested department claims the item for it.
+        The Admin Associate assigns it there. Anyone else is refused."""
+        dept = self._associate(user, "confirm suggestion")
+        s = self.suggestion(user, item_id)
+        if s is None:
+            self._refuse(user, "confirm suggestion", f"Item {item_id} has no open suggestion.",
+                         item_id, InvalidAction)
+        if dept is not None and dept != s.department:
+            self._refuse(user, "confirm suggestion",
+                         f"Only an Associate of {s.department} or the Admin Associate can confirm it.",
+                         item_id, AccessDenied)
+        now = now or datetime.now()
+        if dept is None:
+            self.reassign(user, item_id, s.department, now)
+        else:
+            self.claim(user, item_id, now)
+        s.status = CONFIRMED
+        self.ws.audit.record(user.name, "suggestion_confirmed", item_id, after=s.department,
+                             reason=f"Candidate from {s.provider} confirmed", time=now)
+
+    def dismiss_suggestion(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Set a Candidate aside. The item stays on the unassigned list."""
+        s = self.suggestion(user, item_id)
+        if s is None:
+            self._refuse(user, "dismiss suggestion", f"Item {item_id} has no open suggestion.",
+                         item_id, InvalidAction)
+        s.status = REJECTED
+        self.ws.audit.record(user.name, "suggestion_dismissed", item_id, before=s.department,
+                             reason=f"Candidate from {s.provider} dismissed", time=now or datetime.now())
 
     def open_item(self, user: User, item_id: int) -> ItemDetail:
         """Open an item with its restricted fields. Owning department only."""
@@ -313,6 +360,23 @@ class Gateway:
         draft.subject, draft.body = subject, body
         draft.state, draft.last_editor = "Edited", user.name
         self.ws.audit.record(user.name, "draft_edit", item_id, after=draft.state,
+                             time=now or datetime.now())
+
+    def use_wording(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
+        """Add the checked AI wording to the open draft. The Title, Account Number, and Contents
+        lines are re-checked, and the Associate can still edit the result."""
+        draft = self._active_draft(user, item_id, "use suggested wording")
+        item = self.ws.store.get(item_id)
+        if not draft.ai_wording or draft.ai_wording in draft.body:
+            self._refuse(user, "use suggested wording", "There is no suggested wording to add.",
+                         item_id, InvalidAction)
+        body = draft.body.replace("Title:", draft.ai_wording + "\n\nTitle:", 1)
+        if draft.ai_wording not in body or not facts_intact(body, item):
+            self._refuse(user, "use suggested wording",
+                         "The draft no longer has the Title, Account Number, and Contents lines as "
+                         "recorded, so wording was not added.", item_id, InvalidAction)
+        draft.body, draft.state, draft.last_editor = body, "Edited", user.name
+        self.ws.audit.record(user.name, "ai_wording_used", item_id, after=draft.state,
                              time=now or datetime.now())
 
     def discard_draft(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:

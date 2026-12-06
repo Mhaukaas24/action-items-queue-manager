@@ -85,7 +85,8 @@ Open the local address Streamlit prints (usually http://localhost:8501).
 8. Open any New item and use **Reassign item** to move it to another department.
 9. In the **Worklist**, click any cell in a row to select it (click again to clear), then copy its Item ID with the copy icon, or choose **Open in Item view**. Close any banner above the views with its **✕**.
 10. Choose **Admin Associate**. The worklist covers every department. In the **Unassigned** tab, click an item and assign it to a department. In the **Item** view, reassign an item in any status. In **Title lists**, pick a department and add or remove its Titles.
-11. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
+11. In the **Unassigned** tab, click *Wire Notification Update*. It matches no list, so the offline matcher offers a **Candidate** (Cashiering) with its reason. Nothing moves until a Cashiering Associate (or the Admin) chooses **Confirm suggestion**. Anyone can **Dismiss suggestion**. *Quarterly Statement Hold* and the two overlapping items get no suggestion.
+12. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
 
 Sample exports are synthetic and load from `data/queue/`. **Reset demo** clears the session and any saved Title list changes.
 
@@ -101,8 +102,11 @@ The tests compare the code with the hand-written expected results in `data/expec
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `AIQM_AI_PROVIDER` | `offline` | Selects the suggestion provider: `offline` or `claude`. |
-| `ANTHROPIC_API_KEY` | not set | Needed only for the `claude` provider. Set it in the environment. Never commit it. |
+| `AIQM_AI_PROVIDER` | `offline` | Selects the suggestion provider: `offline`, `claude`, or `none`. If `claude` cannot start, the tool runs with no suggestions and the sidebar says why. |
+| `AIQM_CLAUDE_MODEL` | `claude-sonnet-5-5` | Model used by the `claude` provider. |
+| `ANTHROPIC_API_KEY` | not set | Needed only for the `claude` provider. Set it in the environment. Never commit it. Install the package with `pip install -r requirements-ai.txt`. |
+
+A provider is shown only the Title and the Title lists. It never receives Contents, Account Number, Firm name, Rep Code, or Adviser details. Every output passes the checker (C6) before an Associate sees it, and a suggestion is a Candidate until an Associate confirms it.
 
 ## Data
 
@@ -124,7 +128,7 @@ All data in this repository is synthetic. It contains no real client, Account, o
 | 3 | Intake, rules, classification, ordering | Done |
 | 4 | Access control and workbench | Done |
 | 5 | Draft alerts and reassign | Done, pending review |
-| 6 | GenAI suggestions and checker | Not started |
+| 6 | GenAI suggestions and checker | Done, pending review |
 | 7 | Validation evidence | Not started |
 | 8 | Report and final documentation | Not started |
 | 9 | Publish | Not started |
