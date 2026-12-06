@@ -1,1 +1,117 @@
-# action-items-queue-manager
+# Action Items Queue Manager
+
+A Streamlit prototype that turns an exported Clearing House action-item queue into an ordered worklist for each department of an Introducing Broker-Dealer. It drafts, but never sends, one Adviser alert per item. Every decision stays with the Associate.
+
+**Status:** Under construction. See [Project status](#project-status).
+
+**Repository:** https://github.com/Mhaukaas24/action-items-queue-manager
+
+## The problem
+
+Each week one Associate per department exports the Firm-wide queue to a spreadsheet and filters it, Title by Title, against the department's list. The filter is repeated all day to catch New items. An item is missed when the Clearing House renames or adds a Title, and an item that matches no list goes unworked. Time-Sensitive items must be worked first, but finding them depends on the same manual filter.
+
+![Current manual workflow](diagrams/current-workflow.png)
+
+## What the prototype does
+
+1. Accepts an exported queue file and registers each row once, even across repeated exports.
+2. Classifies each item to a department with exact Title rules, and flags Time-Sensitive items.
+3. Shows each department a worklist: Time-Sensitive items first, then all others, oldest first.
+4. Keeps unmatched and overlapping items on a restricted unassigned list until an Associate claims them.
+5. Alerts the department when a new Time-Sensitive item arrives.
+6. Drafts one unsent Adviser alert per item once an Associate marks it In Progress.
+7. Suggests a department for renamed Titles. A suggestion is a Candidate until an Associate confirms it.
+
+## What it will never do
+
+- Send a message to anyone outside the Introducing Broker-Dealer.
+- Create an action item.
+- Change an item's status without an Associate's action.
+- Combine alerts for different items, or show one Adviser another Adviser's item.
+
+## Architecture summary
+
+![Solution architecture](diagrams/architecture.png)
+
+| Component | Responsibility | Module |
+|-----------|----------------|--------|
+| C1 Export Intake Service | Validates the file, reconciles repeated exports, and registers items. | `src/intake.py` |
+| C2 Case Record and State Store | Holds items, status, classification, flags, and drafts. | `src/store.py` |
+| C3 Rule Library | Holds versioned Title lists and Time-Sensitive rules. | `src/rules.py` |
+| C4 Rule Classification Engine | Normalizes Titles, matches them, and detects overlaps. | `src/classifier.py` |
+| C5 GenAI Service | Proposes a department for unmatched Titles and alert wording. | `src/ai_service.py` |
+| C6 Checker | Validates every AI output before display. | `src/checker.py` |
+| C7 Alert Draft Service | Looks up the Adviser and builds one draft per item. | `src/drafts.py`, `src/directory.py` |
+| C8 Worklist and Notification Service | Orders worklists and raises Time-Sensitive notices. | `src/worklist.py` |
+| C9 Access Control Gateway | Applies department and field rules to every request. | `src/access.py` |
+| C10 Associate Workbench | Streamlit screens for Associates. | `app.py` |
+| C11 Audit Log | Records every change and denial. | `src/audit.py` |
+
+## Prerequisites
+
+- Python 3.10 or newer
+- Git
+- Visual Studio Code (recommended)
+
+## Setup
+
+Setup steps are completed in a later milestone. They will follow this pattern:
+
+```powershell
+git clone https://github.com/Mhaukaas24/action-items-queue-manager.git
+cd action-items-queue-manager
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+## Run
+
+To be completed once the workbench exists:
+
+```powershell
+python -m streamlit run app.py
+```
+
+## Test
+
+To be completed once tests exist:
+
+```powershell
+python -m pytest -q
+```
+
+## Configuration
+
+| Setting | Default | Purpose |
+|---------|---------|---------|
+| `AIQM_AI_PROVIDER` | `offline` | Selects the suggestion provider: `offline` or `claude`. |
+| `ANTHROPIC_API_KEY` | not set | Needed only for the `claude` provider. Set it in the environment. Never commit it. |
+
+## Data
+
+All data in this repository is synthetic. It contains no real client, Account, or Adviser information. Use only synthetic or authorized data when you try the prototype.
+
+## Known limitations
+
+- The prototype reads exported files and does not see the live queue.
+- Associates are simulated with a role selector instead of real sign-in.
+- Response-time targets and a few data assumptions still need confirmation. See [docs/design-decisions.md](docs/design-decisions.md).
+
+## Project status
+
+| Milestone | Scope | State |
+|-----------|-------|-------|
+| 1 | Repository scaffold and decision log | Done |
+| 2 | Synthetic data and expected results | Done, pending review |
+| 3 | Intake, rules, classification, ordering | Done, pending review |
+| 4 | Access control and workbench | Not started |
+| 5 | Draft alerts | Not started |
+| 6 | GenAI suggestions and checker | Not started |
+| 7 | Validation evidence | Not started |
+| 8 | Report and final documentation | Not started |
+| 9 | Publish | Not started |
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Released under the license in [LICENSE](LICENSE). AI assistance is logged in [ai_interactions.md](ai_interactions.md).

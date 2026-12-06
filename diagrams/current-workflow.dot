@@ -1,0 +1,44 @@
+digraph CurrentWork {
+  rankdir=TB;
+  graph [fontname="Helvetica", fontsize=13, bgcolor="white", pad=0.3, nodesep=0.4, ranksep=0.45, splines=ortho];
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef2f7", color="#4a6079", penwidth=1.2, margin=0.16];
+  edge [fontname="Helvetica", fontsize=9.5, color="#3a4a5a", arrowsize=0.8];
+
+  ClearingHouse [label="External Clearing House\n(supplies queue items)", fillcolor="#dbe7f5"];
+  Queue [label="Firm-Wide Action Item Queue\nStatus: New -> In Progress -> Acknowledged  (grows/shrinks all day)", fillcolor="#e8eef7"];
+  Export [label="Rotating dept. Associate exports\nqueue to spreadsheet"];
+  Filter [label="Filter by Title against dept. title list\n(40+ titles per dept.; auto-filter or manual search)"];
+
+  Unmatched [label="Item title matches no department list", fillcolor="#f7dede", color="#a04a4a"];
+  Unworked [label="Item goes unworked (open question)", fillcolor="#f7dede", color="#a04a4a"];
+  Missed [label="Clearing House changes/adds a Title\nwith no matching filter entry yet", fillcolor="#f7dede", color="#a04a4a"];
+
+  TimeCheck [label="Apply dept. Time-Sensitive rules to Titles\n(incl. '*' prefix set by Clearing House)"];
+  Sort [label="Order dept. worklist:\nTime Sensitive first (oldest first), then non-TS (oldest first)"];
+  Review [label="Associate reviews sorted worklist"];
+  InProgress [label="Associate marks item In Progress"];
+  Draft [label="Draft Adviser alert email (Title, Account Number,\nContents) -- one item per email, never sent automatically"];
+  SendDecision [label="Associate reviews the draft\nand decides whether to send it"];
+  Adviser [label="External Adviser linked\nto the Account Number", fillcolor="#dbe7f5"];
+  Ack [label="Item marked Acknowledged"];
+
+  ClearingHouse -> Queue;
+  Queue -> Export;
+  Queue -> Missed [style=dashed, color="#a04a4a", constraint=false];
+  Missed -> Filter [style=dashed, color="#a04a4a"];
+  Export -> Filter;
+  Filter -> TimeCheck [label="  matched item"];
+  Filter -> Unmatched [label="  no match", style=dashed, color="#a04a4a"];
+  Unmatched -> Unworked [style=dashed, color="#a04a4a"];
+  TimeCheck -> Sort;
+  Sort -> Review;
+  Review -> InProgress;
+  InProgress -> Draft;
+  Draft -> SendDecision;
+  SendDecision -> Adviser [label="  alert sent"];
+  SendDecision -> Ack;
+  Export -> Export [style=invis];
+  Queue -> Export [style=dotted, color="#7a8ba0", label="  periodic re-export to catch New items", constraint=false];
+
+  { rank=same; Filter; Unmatched; Missed; }
+}

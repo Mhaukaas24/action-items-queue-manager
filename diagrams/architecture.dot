@@ -1,0 +1,57 @@
+digraph Architecture {
+  rankdir=TB;
+  graph [fontname="Helvetica", fontsize=15, bgcolor="white", pad=0.3, nodesep=0.35, ranksep=0.7, newrank=true, splines=true];
+  node [fontname="Helvetica", fontsize=14, shape=box, style="rounded,filled", fillcolor="#eef2f7", color="#4a6079", penwidth=1.2, margin="0.14,0.08"];
+  edge [fontname="Helvetica", fontsize=12.5, color="#3a4a5a", arrowsize=0.8];
+
+  E1  [label="E1  Clearing House\nqueue export file", fillcolor="#dbe7f5"];
+  E4  [label="E4  Department rule owners\n(maintain Title lists and rules)", fillcolor="#dbe7f5"];
+  E2  [label="E2  Adviser Directory\n(read only)", fillcolor="#dbe7f5"];
+  E3  [label="E3  Associate's own email client\n(only path to an Adviser)", fillcolor="#dbe7f5"];
+
+  subgraph cluster_core {
+    label="Action Item Queue tool  (inside the Introducing Broker-Dealer environment)"; style="rounded"; color="#4a6079"; fontcolor="#1f2d3d";
+    C1  [label="C1  Export Intake Service\nvalidate, reconcile, register"];
+    C2  [label="C2  Case Record and\nState Store", shape=cylinder, fillcolor="#e8eef7"];
+    C3  [label="C3  Rule Library\n(versioned)", shape=cylinder, fillcolor="#e8eef7"];
+    C4  [label="C4  Rule Classification Engine\nmatch, flag, detect overlap"];
+    C7  [label="C7  Alert Draft Service\none draft per item"];
+    C8  [label="C8  Worklist and\nNotification Service"];
+    C9  [label="C9  Access Control Gateway\nrole, department, field rules", fillcolor="#f3e3e3", color="#a04a4a"];
+    C11 [label="C11  Audit Log\n(records every change in C1 to C9)", shape=cylinder, fillcolor="#e8eef7"];
+    subgraph cluster_ai {
+      label="AI-assisted processing"; style="rounded,dashed"; color="#a07a1c"; fontcolor="#7a5a10";
+      C5 [label="C5  GenAI Service\ncandidate mapping, alert wording", fillcolor="#fdf1d6", color="#a07a1c"];
+      C6 [label="C6  Checker\nvalidates every GenAI output", fillcolor="#fdf1d6", color="#a07a1c"];
+    }
+  }
+
+  subgraph cluster_human {
+    label="Human review and authority"; style="rounded"; color="#3f7a4f"; fontcolor="#2b5a38";
+    C10 [label="C10  Associate Workbench\nworklists, unassigned list,\ncandidate and draft review", fillcolor="#e2f2e6", color="#3f7a4f"];
+    HA  [label="Designated Associate\ndecides every status change,\nclassification, and send", fillcolor="#e2f2e6", color="#3f7a4f"];
+  }
+
+  E1 -> C1 [label="I1 export file\nCP1 schema check"];
+  C1 -> C2 [label="I2 items\nCP2 reconcile"];
+  E4 -> C3 [label="new version\nCP8 owner approval"];
+  C3 -> C4 [label="I3 rules"];
+  C2 -> C4 [label="items"];
+  C4 -> C2 [label="classification\nrule IDs", constraint=false];
+  C4 -> C5 [label="I4 Title only\n(unmatched)", style=dashed, color="#a07a1c"];
+  C5 -> C6 [style=dashed, color="#a07a1c"];
+  C6 -> C2 [label="CP3 candidate\n(never final)", style=dashed, color="#a07a1c", constraint=false];
+  C2 -> C7 [label="marked\nIn Progress"];
+  C7 -> E2 [label="I5 Account Number", dir=both];
+  C7 -> C5 [label="I6 Title, Contents", style=dashed, color="#a07a1c", constraint=false];
+  C6 -> C7 [label="CP4 checked\nwording", style=dashed, color="#a07a1c", constraint=false];
+  C7 -> C2 [label="unsent draft", constraint=false];
+  C2 -> C8 [label="ordered items"];
+  C8 -> C9 [label="worklists,\nTime-Sensitive alerts"];
+  C9 -> C10 [label="I7 permitted\nfields only\nCP5 access"];
+  C10 -> C9 [label="I8 status, claim,\nconfirm requests", constraint=false];
+  C9 -> C2 [label="CP6 Associate role\nand transition check", constraint=false];
+  C10 -> HA [dir=both, label="review"];
+  HA -> E3 [label="CP7 manual send\n(outside the tool)", color="#3f7a4f", penwidth=1.8];
+  C9 -> C11 [style=dotted, color="#7a8ba0"];
+}
