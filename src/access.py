@@ -17,6 +17,7 @@ from .worklist import (Notice, UnassignedRow, WorkRow, build_worklist, review_ne
 from .workspace import ChangeReportRecord, Workspace
 
 ASSOCIATE = "Associate"
+ADMIN_SEEN_KEY = "Admin"
 DEPARTMENTS = ["Trading", "Cashiering", "Accounts", "Transfers"]
 TRANSITIONS = {"New": "In Progress", "In Progress": "Acknowledged"}
 
@@ -26,10 +27,12 @@ class User:
     name: str
     role: str
     department: Optional[str] = None
+    admin: bool = False  # the Admin Associate works across every department
 
 
 DEMO_USERS = [User(f"{d} Associate", ASSOCIATE, d) for d in DEPARTMENTS] + \
-             [User("Operations Staff (not an Associate)", "Staff")]
+             [User("Admin Associate", ASSOCIATE, None, True),
+              User("Operations Staff (not an Associate)", "Staff")]
 
 
 class ActionRejected(Exception):
@@ -90,10 +93,11 @@ class Gateway:
         self.ws.audit.record(user.name, log_action, item_id, reason=f"{action}: {reason}")
         raise kind(reason)
 
-    def _associate(self, user: User, action: str) -> str:
-        if user.role != ASSOCIATE or user.department not in DEPARTMENTS:
+    def _associate(self, user: User, action: str) -> Optional[str]:
+        """Return the user's department, or None for the Admin Associate. Refuse anyone else."""
+        if user.role != ASSOCIATE or (not user.admin and user.department not in DEPARTMENTS):
             self._refuse(user, action, "Only an Associate of the Introducing Broker-Dealer may do this.")
-        return user.department
+        return None if user.admin else user.department
 
     def _item(self, user: User, item_id: int, action: str):
         if not self.ws.store.has(item_id):
@@ -103,7 +107,7 @@ class Gateway:
     def _own_item(self, user: User, item_id: int, action: str):
         dept = self._associate(user, action)
         item, c = self._item(user, item_id, action)
-        if c.placement != dept:
+        if dept is not None and c.placement != dept:
             where = "the unassigned list; claim it first" if c.placement == UNASSIGNED \
                 else "another department"
             self._refuse(user, action, f"Item {item_id} is in {where}.", item_id)
@@ -145,33 +149,36 @@ class Gateway:
     def notices(self, user: User) -> List[Notice]:
         """Unseen notices for the user's department, including those for every department."""
         dept = self._associate(user, "view notices")
+        key = dept or ADMIN_SEEN_KEY
         return [r.notice for r in self.ws.notices
-                if r.notice.department in (dept, "All") and dept not in r.seen_by]
+                if (dept is None or r.notice.department in (dept, "All")) and key not in r.seen_by]
 
     def mark_notice_seen(self, user: User, item_id: int) -> None:
         """Clear one item's notice for the user's department."""
         dept = self._associate(user, "mark notice seen")
+        key = dept or ADMIN_SEEN_KEY
         records = [r for r in self.ws.notices if r.notice.item_id == item_id
-                   and r.notice.department in (dept, "All") and dept not in r.seen_by]
+                   and (dept is None or r.notice.department in (dept, "All")) and key not in r.seen_by]
         if not records:
             self._refuse(user, "mark notice seen", f"No unseen notice for item {item_id}.",
                          item_id, InvalidAction)
         for r in records:
-            r.seen_by.add(dept)
+            r.seen_by.add(key)
 
     def mark_notices_seen(self, user: User) -> None:
         """Mark all of the user's department's notices as seen."""
         dept = self._associate(user, "mark notices seen")
         for r in self.ws.notices:
-            if r.notice.department in (dept, "All"):
-                r.seen_by.add(dept)
+            if dept is None or r.notice.department in (dept, "All"):
+                r.seen_by.add(dept or ADMIN_SEEN_KEY)
 
     def activity(self, user: User, limit: int = 200) -> List[AuditEvent]:
         """Recent events for the user's own actions and the items of the user's department."""
         dept = self._associate(user, "view activity")
         cls = self.ws.classifications()
         mine = [e for e in self.ws.audit.events
-                if e.actor == user.name or (e.item_id in cls and cls[e.item_id].placement == dept)]
+                if dept is None or e.actor == user.name
+                or (e.item_id in cls and cls[e.item_id].placement == dept)]
         return mine[-limit:][::-1]
 
     def change_reports(self, user: User) -> List[ChangeReportRecord]:
@@ -189,6 +196,9 @@ class Gateway:
     def claim(self, user: User, item_id: int, now: Optional[datetime] = None) -> None:
         """Claim an unassigned item for the user's department."""
         dept = self._associate(user, "claim item")
+        if dept is None:
+            self._refuse(user, "claim item", "The Admin Associate assigns items to a department instead.",
+                         item_id, InvalidAction)
         item, c = self._item(user, item_id, "claim item")
         if c.placement != UNASSIGNED:
             self._refuse(user, "claim item", f"Item {item_id} is not on the unassigned list.",
@@ -201,7 +211,10 @@ class Gateway:
     def change_status(self, user: User, item_id: int, new_status: str,
                       now: Optional[datetime] = None) -> None:
         """Move an item one step: New to In Progress, then In Progress to Acknowledged."""
-        item, _ = self._own_item(user, item_id, "change status")
+        item, c = self._own_item(user, item_id, "change status")
+        if c.placement == UNASSIGNED:
+            self._refuse(user, "change status", "Assign the item to a department first.",
+                         item_id, InvalidAction)
         if TRANSITIONS.get(item.case_status) != new_status:
             self._refuse(user, "change status",
                          f"{item.case_status} cannot move to {new_status}.", item_id, InvalidAction)
@@ -217,10 +230,21 @@ class Gateway:
         if new_status == "In Progress":
             self.ws.create_draft(item, now)
 
+    def _title_department(self, user: User, action: str, department: Optional[str]) -> str:
+        """The list being edited: the user's own, or any list for the Admin Associate."""
+        dept = self._associate(user, action)
+        if dept is None:
+            if department not in DEPARTMENTS:
+                self._refuse(user, action, "Choose a department.", kind=InvalidAction)
+            return department
+        if department not in (None, dept):
+            self._refuse(user, action, f"You can change only the {dept} list.")
+        return dept
+
     def add_title(self, user: User, title: str, time_sensitive: bool = False,
-                  now: Optional[datetime] = None) -> List:
-        """Add a Title to the user's department list, effective immediately."""
-        dept = self._associate(user, "add title")
+                  now: Optional[datetime] = None, department: Optional[str] = None) -> List:
+        """Add a Title to a department list, effective immediately."""
+        dept = self._title_department(user, "add title", department)
         try:
             new = self.ws.rules.with_added_title(dept, title, time_sensitive, user.name)
         except ValueError as exc:
@@ -228,9 +252,10 @@ class Gateway:
         return self.ws.set_rules(new, user.name, f"added {title!r} to {dept}"
                                  + (" as Time-Sensitive" if time_sensitive else ""), now)
 
-    def remove_title(self, user: User, title: str, now: Optional[datetime] = None) -> List:
-        """Remove a Title from the user's department list, effective immediately."""
-        dept = self._associate(user, "remove title")
+    def remove_title(self, user: User, title: str, now: Optional[datetime] = None,
+                     department: Optional[str] = None) -> List:
+        """Remove a Title from a department list, effective immediately."""
+        dept = self._title_department(user, "remove title", department)
         try:
             new = self.ws.rules.with_removed_title(dept, title, user.name)
         except KeyError as exc:
@@ -239,19 +264,23 @@ class Gateway:
 
     def reassign(self, user: User, item_id: int, department: str,
                  now: Optional[datetime] = None) -> None:
-        """Move a New item from the user's department to another one, as a correction."""
+        """Move an item to another department.
+
+        An Associate may move a New item out of their own department. The Admin Associate
+        may place any item in any department, whatever its status, including an unassigned one.
+        """
         dept = self._associate(user, "reassign item")
         item, c = self._own_item(user, item_id, "reassign item")
-        if department not in DEPARTMENTS or department == dept:
-            self._refuse(user, "reassign item", f"Choose a department other than {dept}.",
+        if department not in DEPARTMENTS or department == c.placement:
+            self._refuse(user, "reassign item", f"Choose a department other than {c.placement}.",
                          item_id, InvalidAction)
-        if item.case_status != "New":
+        if dept is not None and item.case_status != "New":
             self._refuse(user, "reassign item", "Only an item that is still New can be reassigned.",
                          item_id, InvalidAction)
         now = now or datetime.now()
         self.ws.reassign(item_id, user.name, department, now)
-        self.ws.audit.record(user.name, "reassign", item_id, before=dept, after=department,
-                             reason=f"reassigned from {dept} to {department}", time=now)
+        self.ws.audit.record(user.name, "reassign", item_id, before=c.placement, after=department,
+                             reason=f"moved from {c.placement} to {department}", time=now)
 
     # -- Adviser alert drafts (drafted only; this tool has no way to transmit them) ----
     def get_draft(self, user: User, item_id: int) -> DraftView:

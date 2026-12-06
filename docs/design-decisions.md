@@ -26,8 +26,10 @@ This log records each choice made while building the prototype, the reason, and 
 | D20 | A blocked draft (no Adviser, or several Advisers, for the Account Number) raises a notice naming the item and the problem, and the Associate can retry once the directory is fixed. | FR-13. | Notices now cover draft problems as well as new Time-Sensitive items. | Accepted |
 | D21 | An item can be reassigned only while its status is New. | Once an item is In Progress a draft addressed to an Adviser may exist, and moving the item would leave it with the wrong department. | Part of D16. | Proposed |
 | D22 | The tool shows the Adviser's name and email on the draft and the date of the directory. It never contacts the Adviser. The Associate sends the message from their own email client, then records it as sent. | NFR-2, FR-14, and RK-7. | A source check in the tests confirms no mail or network code exists outside the AI service. | Accepted |
+| D23 | Add an Admin Associate. The Admin sees every department's items in the worklist (the Done and unassigned toggles still apply), opens any item including unassigned ones, assigns or reassigns any item to any department in any status, and adds or removes Titles in any department's list. | Requested by the author so one Associate can correct placement and maintain every list. | Relaxes D10 for the Admin: the unassigned list is no longer restricted to Titles. Relaxes D15 and D21 for the Admin only. Department Associates keep every earlier limit. The Admin cannot claim an item (the Admin assigns instead) and cannot change the status of an unassigned item until it has a department. Every Admin action is logged. | Proposed |
 
 ## Open items for Associate confirmation
 
-1. Is the action item number unique across exports (D5, accepted for the prototype)?
-2. May an Associate's Title list change take effect immediately in production, given that the original design required rule-owner approval (D12)?
+1. Should the Admin Associate see Contents and Account Numbers of unassigned items (D23)?
+2. Is the action item number unique across exports (D5, accepted for the prototype)?
+3. May an Associate's Title list change take effect immediately in production, given that the original design required rule-owner approval (D12)?

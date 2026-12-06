@@ -76,14 +76,16 @@ Open the local address Streamlit prints (usually http://localhost:8501).
 **Demonstration path**
 
 1. Choose **Trading Associate** in the sidebar and load **First export of the day**. The worklist shows Time-Sensitive items first, oldest first. The Notices tab lists new Time-Sensitive items.
-2. Open the **Unassigned** tab. It shows Titles only. Claim an item as a different Associate to see it move and its details open to the claiming department alone.
+2. Open the **Unassigned** tab. It shows Titles only. Click any cell in a row and choose **Claim** as a different Associate to see it move and its details open to the claiming department alone. The view stays where it is.
 3. Switch on **Include Done items** and **Include items on the unassigned list** in the sidebar to widen the worklist.
 4. Load **Later export with changes** to see the Title Changed, Status Differs, and Not in Latest Export flags, and a new Time-Sensitive notice.
 5. In **Title lists**, add a Title and mark it Time-Sensitive. Items that now match move at once, and the change is listed.
 6. In the **Item** tab, open a Trading item and choose **Mark In Progress**. A draft Adviser alert appears with the Adviser's name and address. Edit it, discard it, or record it as sent. Recording does not send anything: you send it yourself from your email client. Then **Mark Acknowledged** becomes available.
 7. Mark a Trading item for an account that is not in the directory (account 99999999, Item ID 220000018) In Progress to see a blocked draft and the notice that names the problem.
 8. Open any New item and use **Reassign item** to move it to another department.
-9. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
+9. In the **Worklist**, click any cell in a row to select it (click again to clear), then copy its Item ID with the copy icon, or choose **Open in Item view**. Close any banner above the views with its **✕**.
+10. Choose **Admin Associate**. The worklist covers every department. In the **Unassigned** tab, click an item and assign it to a department. In the **Item** view, reassign an item in any status. In **Title lists**, pick a department and add or remove its Titles.
+11. Choose **Operations Staff** to see every view refused, and check the Activity tab for the logged denial.
 
 Sample exports are synthetic and load from `data/queue/`. **Reset demo** clears the session and any saved Title list changes.
 

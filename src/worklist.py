@@ -32,8 +32,10 @@ class Notice:
     message: str
 
 
-def _row(item: Item, c: Classification, department: str) -> WorkRow:
-    review = c.placement == UNASSIGNED and department in c.matching_departments
+def _row(item: Item, c: Classification, department: Optional[str]) -> WorkRow:
+    """department None is the Admin view: every unassigned item with a rule match needs review."""
+    review = c.placement == UNASSIGNED and (
+        bool(c.matching_departments) if department is None else department in c.matching_departments)
     return WorkRow(item.item_id, item.title, item.date_created, c.time_sensitive, c.placement,
                    c.state, item.case_status, list(c.matching_departments), review,
                    list(item.flags))
@@ -44,14 +46,21 @@ def _order(row: WorkRow):
 
 
 def build_worklist(store: CaseStore, classifications: Dict[int, Classification],
-                   department: str, include_done: bool = False,
+                   department: Optional[str], include_done: bool = False,
                    include_unassigned: bool = False) -> List[WorkRow]:
-    """Time-Sensitive items first, then the rest, each oldest first, then by Item ID."""
-    wanted = {department} | ({UNASSIGNED} if include_unassigned else set())
+    """Time-Sensitive items first, then the rest, each oldest first, then by Item ID.
+
+    A department of None lists every department, for the Admin Associate.
+    """
     rows = []
     for item in store.all():
         c = classifications.get(item.item_id)
-        if c is None or c.placement not in wanted:
+        if c is None:
+            continue
+        if c.placement == UNASSIGNED:
+            if not include_unassigned:
+                continue
+        elif department is not None and c.placement != department:
             continue
         if item.case_status == DONE and not include_done:
             continue
@@ -60,7 +69,7 @@ def build_worklist(store: CaseStore, classifications: Dict[int, Classification],
 
 
 def review_needed(store: CaseStore, classifications: Dict[int, Classification],
-                  department: str) -> List[WorkRow]:
+                  department: Optional[str]) -> List[WorkRow]:
     """Unassigned items that match one of the department's rules and need its review."""
     rows = [r for r in build_worklist(store, classifications, department, include_unassigned=True)
             if r.review_needed]

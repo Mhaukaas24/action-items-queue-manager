@@ -48,9 +48,10 @@ def test_non_associate_is_refused_everywhere_and_logged(gw, data_dir):
     assert gw.ws.store.count() == 30 and gw.ws.rules.version == "v1"
 
 
-def test_demo_users_cover_every_department_and_one_non_associate():
-    assert [u.department for u in DEMO_USERS if u.role == ASSOCIATE] == \
+def test_demo_users_cover_every_department_one_admin_and_one_non_associate():
+    assert [u.department for u in DEMO_USERS if u.role == ASSOCIATE and not u.admin] == \
            ["Trading", "Cashiering", "Accounts", "Transfers"]
+    assert [u.name for u in DEMO_USERS if u.admin] == ["Admin Associate"]
     assert sum(u.role != ASSOCIATE for u in DEMO_USERS) == 1
 
 
